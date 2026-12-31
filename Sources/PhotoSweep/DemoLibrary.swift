@@ -35,7 +35,7 @@ struct DemoLibrary: PhotoSource {
     /// Only pretends: a rescan brings the pictures back.
     func delete(_ ids: [String]) async throws -> Bool { true }
 
-    /// A landscape whose colors and shapes depend on the scene. Each shot is framed slightly differently.
+    /// A landscape that depends on the scene. Each shot is framed slightly differently.
     static func draw(scene: Int, shot: Int, width: Int) -> CGImage? {
         let height = width * 3 / 4
         guard let c = CGContext(
@@ -44,22 +44,54 @@ struct DemoLibrary: PhotoSource {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return nil }
         let w = Double(width), h = Double(height)
-        let hue = Double(scene) / Double(scenes)
-        func fill(_ hue: Double, _ brightness: Double) {
-            let angle = hue * 2 * .pi
-            c.setFillColor(red: brightness * (0.6 + 0.4 * cos(angle)),
-                           green: brightness * (0.6 + 0.4 * cos(angle - 2.1)),
-                           blue: brightness * (0.6 + 0.4 * cos(angle + 2.1)), alpha: 1)
+        let skies: [(top: Int, bottom: Int, land: Int)] = [
+            (0x3A7BD5, 0xBFE3F5, 0x2F6B4F), (0xF2709C, 0xFFD194, 0x4A3B66), (0x0F2C59, 0x5B86B8, 0x101B2D),
+            (0x56A8E8, 0xE9F5FB, 0x5C7F3A), (0xE8743B, 0xFBE3B0, 0x6B3A2A), (0x6A85B6, 0xDDE5F2, 0x3D5570),
+            (0x2B9EB3, 0xD7F3E3, 0x1F5F6B), (0x8E5BA6, 0xF7C5CC, 0x3B2C54),
+        ]
+        let look = skies[scene % skies.count]
+        func color(_ hex: Int, light: Double = 0) -> CGColor {
+            func part(_ shift: Int) -> Double {
+                let value = Double(hex >> shift & 255) / 255
+                return value + (1 - value) * light
+            }
+            return CGColor(srgbRed: part(16), green: part(8), blue: part(0), alpha: 1)
         }
-        fill(hue, 0.95)
-        c.fill(CGRect(x: 0, y: 0, width: w, height: h))
-        let shift = Double(shot % 5) * 0.012 * w
-        for i in 0..<(3 + scene) {
-            fill(hue + 0.3 + Double(i) * 0.07, 0.35 + 0.08 * Double(i % 6))
-            let x = Double((i * 37 + scene * 23) % 100) / 100 * w + shift
-            let size = w * (0.12 + 0.03 * Double((i + scene) % 5))
-            let box = CGRect(x: x - size / 2, y: h * 0.1 + Double(i % 3) * h * 0.18, width: size, height: size)
-            if (scene + i) % 2 == 0 { c.fillEllipse(in: box) } else { c.fill(box) }
+        let gradient = CGGradient(
+            colorsSpace: nil, colors: [color(look.bottom), color(look.top)] as CFArray, locations: nil)!
+        c.drawLinearGradient(gradient, start: CGPoint(x: 0, y: h * 0.3), end: CGPoint(x: 0, y: h),
+                             options: [.drawsBeforeStartLocation])
+        let shift = Double(shot % 5) * 0.012
+        let seed = Double(scene) * 1.7
+        let sun = CGPoint(x: (0.2 + 0.6 * abs(sin(seed + 1)) + shift) * w, y: (0.68 + 0.12 * cos(seed)) * h)
+        c.setFillColor(color(0xFFF6DC))
+        c.fillEllipse(in: CGRect(x: sun.x - w * 0.045, y: sun.y - w * 0.045, width: w * 0.09, height: w * 0.09))
+        // Three ridges, from far and pale to near and dark.
+        for layer in 0..<3 {
+            let depth = Double(layer)
+            func ridge(_ x: Double) -> Double {
+                let u = x - shift
+                let hills = sin(u * (5 + depth * 2) + seed * (depth + 1)) * 0.07
+                    + sin(u * (13 + depth * 5) + seed) * 0.03 + sin(u * 41 + seed * 3) * 0.006
+                return 0.46 - depth * 0.14 + hills
+            }
+            c.setFillColor(color(look.land, light: 0.5 - depth * 0.25))
+            c.move(to: .zero)
+            for step in 0...200 {
+                let x = Double(step) / 200
+                c.addLine(to: CGPoint(x: x * w, y: ridge(x) * h))
+            }
+            c.addLine(to: CGPoint(x: w, y: 0))
+            c.fillPath()
+            guard layer == 2 else { continue }
+            for tree in 0..<26 {
+                let x = (Double(tree) + 0.6 * sin(Double(tree * 7) + seed)) / 25 + shift
+                let base = ridge(x) - 0.01, size = 0.05 + 0.03 * abs(sin(Double(tree * 3) + seed))
+                c.move(to: CGPoint(x: (x - size * 0.22) * w, y: base * h))
+                c.addLine(to: CGPoint(x: x * w, y: (base + size * 1.5) * h))
+                c.addLine(to: CGPoint(x: (x + size * 0.22) * w, y: base * h))
+                c.fillPath()
+            }
         }
         return c.makeImage()
     }

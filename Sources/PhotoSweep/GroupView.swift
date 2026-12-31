@@ -60,9 +60,12 @@ struct GroupView: View {
     private var strip: some View {
         ScrollViewReader { scroll in
             ScrollView(.horizontal) {
-                LazyHStack(spacing: 8) {
-                    ForEach(group.photos) { photo in
-                        thumbnail(photo).id(photo.id)
+                Group {
+                    // A lazy stack guesses its width, which confuses the scroll bar. Only long strips need one.
+                    if group.photos.count > 60 {
+                        LazyHStack(spacing: 8) { thumbnails }
+                    } else {
+                        HStack(spacing: 8) { thumbnails }
                     }
                 }
                 .padding(.horizontal, 16)
@@ -71,6 +74,12 @@ struct GroupView: View {
             .onChange(of: model.focused, initial: true) { _, id in
                 if let id { withAnimation(.easeOut(duration: 0.15)) { scroll.scrollTo(id) } }
             }
+        }
+    }
+
+    private var thumbnails: some View {
+        ForEach(group.photos) { photo in
+            thumbnail(photo).id(photo.id)
         }
     }
 
