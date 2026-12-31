@@ -33,6 +33,8 @@ public struct Photo: Identifiable, Hashable, Sendable {
 /// Kinds of pictures that are often only needed for a short time.
 public enum Topic: String, Codable, CaseIterable, Sendable {
     case screenshot, receipt, document, whiteboard
+    /// Practical, but none of the others: a parking space, a label, a serial number.
+    case other
 }
 
 /// Result of analyzing one image.

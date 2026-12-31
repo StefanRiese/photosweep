@@ -8,6 +8,7 @@ extension Topic {
         case .receipt: "Receipts"
         case .document: "Documents"
         case .whiteboard: "Whiteboards"
+        case .other: "Other practical pictures"
         }
     }
 }

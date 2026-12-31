@@ -5,6 +5,18 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- Clutter also has *other practical pictures*, such as a parking space or a serial number.
+
+### Changed
+
+- Receipts are recognized by their text: prices together with words such as "Total" or "Summe".
+- Sharpness is measured on the person or thing in front, so a blurred background no longer counts against a portrait.
+- The library is analyzed once more after this update. Your choices stay.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added

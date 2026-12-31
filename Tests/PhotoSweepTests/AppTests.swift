@@ -22,7 +22,7 @@ import Vision
 @Suite struct TopicTests {
     @Test func visionKnowsTheLabels() throws {
         let known = Set(try VNClassifyImageRequest().supportedIdentifiers())
-        for label in Analyzer.topicLabels {
+        for label in TopicFinder.labelNames {
             #expect(known.contains(label), "\(label) is unknown")
         }
     }
@@ -50,15 +50,15 @@ import Vision
                                 "Apples      3.10", "Cheese      4.99", "", "TOTAL      11.87", "CASH       20.00",
                                 "CHANGE      8.13", "", "THANK YOU"], width: 420, height: 700, size: 24)
         for (name, image) in [("letter", letter), ("receipt", receipt)] {
-            let top = (Analyzer.labels(image) ?? [:]).sorted { $0.value > $1.value }.prefix(6)
-            print("Topic of \(name): \(String(describing: Analyzer.topic(image))), \(top.map { "\($0.key) \($0.value)" })")
+            print("\(name): utility \(String(describing: Analyzer.rating(image)?.isUtility)), text \(Analyzer.text(image).prefix(12))")
         }
-        #expect(Analyzer.topic(letter) == .document)
-        #expect(Analyzer.topic(receipt) == .receipt)
+        #expect(Analyzer.analyzeTopic(letter)?.topic == .document)
+        #expect(Analyzer.analyzeTopic(receipt)?.topic == .receipt)
         for scene in 0..<8 {
             let landscape = try #require(DemoLibrary.draw(scene: scene, shot: 0, width: Analyzer.topicImageSize))
-            #expect(Analyzer.topic(landscape) == nil)
-            #expect(Analyzer.analyzeTopic(landscape)?.fingerprint.isEmpty == true)
+            let analysis = try #require(Analyzer.analyzeTopic(landscape))
+            #expect(analysis.fingerprint.isEmpty)
+            #expect(analysis.topic == nil || analysis.topic == .other)
         }
     }
 }
@@ -72,13 +72,34 @@ import Vision
 
     @Test func blurredPictureIsLessSharp() throws {
         let image = try #require(DemoLibrary.draw(scene: 1, shot: 0, width: Analyzer.imageSize))
-        let sharp = try #require(Analyzer.sharpness(image))
-        let soft = try #require(Analyzer.sharpness(blurred(image)))
+        let sharp = try #require(Analyzer.sharpness(image).whole)
+        let soft = try #require(Analyzer.sharpness(blurred(image)).whole)
         print("Sharpness \(sharp), blurred \(soft)")
         #expect(sharp > 2 * soft)
-        #expect(Analyzer.quality(image).faces.isEmpty)
+        #expect(Analyzer.analyze(image)?.quality.faces.isEmpty == true)
         // A small preview is not judged.
-        #expect(Analyzer.sharpness(try #require(DemoLibrary.draw(scene: 1, shot: 0, width: 300))) == nil)
+        #expect(Analyzer.sharpness(try #require(DemoLibrary.draw(scene: 1, shot: 0, width: 300))).whole == nil)
+    }
+
+    @Test func subjectIsFoundInFrontOfABlurredBackground() throws {
+        let size = Analyzer.imageSize
+        let background = try blurred(try #require(DemoLibrary.draw(scene: 3, shot: 0, width: size)))
+        let c = try #require(CGContext(
+            data: nil, width: background.width, height: background.height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        c.draw(background, in: CGRect(x: 0, y: 0, width: background.width, height: background.height))
+        // A striped ball in the middle.
+        let ball = CGRect(x: 360, y: 200, width: 320, height: 320)
+        c.addEllipse(in: ball)
+        c.clip()
+        for i in 0..<16 {
+            c.setFillColor(i % 2 == 0 ? CGColor(red: 0.9, green: 0.1, blue: 0.1, alpha: 1) : CGColor(gray: 1, alpha: 1))
+            c.fill(CGRect(x: 360 + i * 20, y: 200, width: 20, height: 320))
+        }
+        let result = Analyzer.sharpness(try #require(c.makeImage()))
+        print("Subject \(String(describing: result.subject)), whole \(String(describing: result.whole))")
+        // Finding subjects needs hardware that a virtual Mac may not have.
+        if let subject = result.subject { #expect(subject > (try #require(result.whole))) }
     }
 }
 

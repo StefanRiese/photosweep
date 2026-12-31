@@ -7,12 +7,12 @@ import Vision
 enum Analyzer {
     /// Longer side of the image that is analyzed. Large enough for the eyes in a group photo.
     static let imageSize = 1024
-    /// Enough to tell a receipt from a landscape, and much faster.
-    static let topicImageSize = 512
+    /// Large enough to read a receipt.
+    static let topicImageSize = 1024
 
     /// Changes with macOS, because a new Vision model gives fingerprints that do not fit the old ones.
     static var version: String {
-        "3-\(VNGenerateImageFeaturePrintRequest().revision)-\(imageSize)-"
+        "4-\(VNGenerateImageFeaturePrintRequest().revision)-\(imageSize)-"
             + "\(ProcessInfo.processInfo.operatingSystemVersion.majorVersion)"
     }
 
@@ -28,29 +28,33 @@ enum Analyzer {
     /// Nil if Vision could not describe the image.
     static func analyze(_ image: CGImage) -> Analysis? {
         guard let print = featurePrint(image) else { return nil }
-        return Analysis(fingerprint: values(print), quality: quality(image), topic: topic(image))
+        let rating = rating(image)
+        let sharpness = sharpness(image)
+        let quality = Quality(aesthetics: rating?.score, sharpness: sharpness.whole,
+                              subjectSharpness: sharpness.subject, faces: faces(image))
+        return Analysis(fingerprint: values(print), quality: quality,
+                        topic: topic(image, labels: labels(image) ?? [:], isUtility: rating?.isUtility ?? false))
     }
 
     /// Only looks for the topic. Nil if Vision could not classify the image.
     static func analyzeTopic(_ image: CGImage) -> Analysis? {
         guard let labels = labels(image) else { return nil }
-        return Analysis(fingerprint: [], topic: topic(labels))
+        return Analysis(fingerprint: [], topic: topic(image, labels: labels, isUtility: rating(image)?.isUtility ?? false))
     }
 
-    /// Names of Vision's image classes that are used here.
-    static let topicLabels = ["receipt", "whiteboard", "document", "printed_page", "people"]
+    private static func topic(_ image: CGImage, labels: [String: Float], isUtility: Bool) -> Topic? {
+        let finder = TopicFinder(labels: labels, isUtility: isUtility)
+        return finder.topic(text: finder.needsText ? text(image) : [])
+    }
 
-    static func topic(_ image: CGImage) -> Topic? { labels(image).flatMap(topic) }
-
-    private static func topic(_ labels: [String: Float]) -> Topic? {
-        func confidence(_ label: String) -> Float { labels[label] ?? 0 }
-        // People who hold something up are the subject, not the paper.
-        if confidence("people") > 0.5 { return nil }
-        let isPaper = max(confidence("document"), confidence("printed_page")) >= 0.4
-        // Vision sees a receipt as a document first, and is rarely sure about the rest.
-        if confidence("receipt") >= 0.3 || isPaper && confidence("receipt") >= 0.1 { return .receipt }
-        if confidence("whiteboard") >= 0.4 { return .whiteboard }
-        return isPaper ? .document : nil
+    static func text(_ image: CGImage) -> [String] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.recognitionLanguages = ["de-DE", "en-US"]
+        // Names of goods and prices are no sentences.
+        request.usesLanguageCorrection = false
+        try? VNImageRequestHandler(cgImage: image).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
     }
 
     static func labels(_ image: CGImage) -> [String: Float]? {
@@ -74,22 +78,19 @@ enum Analyzer {
         }
     }
 
-    static func quality(_ image: CGImage) -> Quality {
-        Quality(aesthetics: aesthetics(image), sharpness: sharpness(image), faces: faces(image))
-    }
-
-    private static func aesthetics(_ image: CGImage) -> Double? {
+    /// Apple's overall score, and whether the picture is only practical.
+    static func rating(_ image: CGImage) -> (score: Double, isUtility: Bool)? {
         let request = VNCalculateImageAestheticsScoresRequest()
         try? VNImageRequestHandler(cgImage: image).perform([request])
-        return request.results?.first.map { Double($0.overallScore) }
+        return request.results?.first.map { (Double($0.overallScore), $0.isUtility) }
     }
 
-    static func sharpness(_ image: CGImage) -> Double? {
+    static func sharpness(_ image: CGImage) -> (whole: Double?, subject: Double?) {
         // A small preview, because the original is in iCloud, would look blurred next to the others.
-        guard max(image.width, image.height) >= imageSize * 9 / 10 else { return nil }
+        guard max(image.width, image.height) >= imageSize * 9 / 10 else { return (nil, nil) }
         let scale = Double(imageSize) / Double(max(image.width, image.height))
         let width = Int(Double(image.width) * scale), height = Int(Double(image.height) * scale)
-        guard width > 0, height > 0 else { return nil }
+        guard width > 0, height > 0 else { return (nil, nil) }
         var gray = [UInt8](repeating: 0, count: width * height)
         let drawn = gray.withUnsafeMutableBytes { bytes in
             guard let context = CGContext(
@@ -99,7 +100,33 @@ enum Analyzer {
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
-        return drawn ? Quality.sharpness(gray: gray, width: width, height: height) : nil
+        guard drawn else { return (nil, nil) }
+        return (Quality.sharpness(gray: gray, width: width, height: height),
+                subjectMask(image, width: width, height: height).flatMap {
+                    Quality.sharpness(gray: gray, width: width, height: height, mask: $0)
+                })
+    }
+
+    /// The people or things in front, 255 where they are. Nil if nothing stands out.
+    static func subjectMask(_ image: CGImage, width: Int, height: Int) -> [UInt8]? {
+        let request = VNGenerateForegroundInstanceMaskRequest()
+        let handler = VNImageRequestHandler(cgImage: image)
+        try? handler.perform([request])
+        guard let found = request.results?.first, !found.allInstances.isEmpty,
+              let buffer = try? found.generateScaledMaskForImage(forInstances: found.allInstances, from: handler),
+              CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_OneComponent32Float
+        else { return nil }
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
+        let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+        let maskWidth = CVPixelBufferGetWidth(buffer), maskHeight = CVPixelBufferGetHeight(buffer)
+        var mask = [UInt8](repeating: 0, count: width * height)
+        for y in 0..<height {
+            let row = (base + y * maskHeight / height * rowBytes).assumingMemoryBound(to: Float.self)
+            for x in 0..<width where row[x * maskWidth / width] > 0.5 { mask[y * width + x] = 255 }
+        }
+        return mask
     }
 
     private static func faces(_ image: CGImage) -> [Quality.Face] {

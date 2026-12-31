@@ -19,6 +19,24 @@ import Testing
         #expect(best([Quality(aesthetics: 0.2, sharpness: 5), Quality(aesthetics: 0.2, sharpness: 12)]) == 1)
     }
 
+    @Test func subjectCountsMoreThanTheBackground() {
+        // The first shot is sharp in the background, the second one on the person.
+        #expect(best([Quality(sharpness: 20, subjectSharpness: 3), Quality(sharpness: 8, subjectSharpness: 9)]) == 1)
+        // Not found in every shot: the whole picture is compared.
+        #expect(best([Quality(sharpness: 20, subjectSharpness: 3), Quality(sharpness: 8)]) == 0)
+    }
+
+    @Test func maskLimitsTheSharpness() throws {
+        // Left half with stripes, right half flat.
+        let gray = (0..<400).map { i in i % 20 < 10 ? UInt8(i % 2 * 200) : 100 }
+        let left = (0..<400).map { UInt8($0 % 20 < 9 ? 255 : 0) }, right = left.map { 255 - $0 }
+        let whole = try #require(Quality.sharpness(gray: gray, width: 20, height: 20))
+        #expect(try #require(Quality.sharpness(gray: gray, width: 20, height: 20, mask: left)) > whole)
+        #expect(try #require(Quality.sharpness(gray: gray, width: 20, height: 20, mask: right)) < whole)
+        #expect(Quality.sharpness(gray: gray, width: 20, height: 20, mask: Array(repeating: 0, count: 400)) == nil)
+        #expect(Quality.sharpness(gray: gray, width: 20, height: 20, mask: [1]) == nil)
+    }
+
     @Test func openEyesBeatASlightlySharperShot() {
         #expect(best([Quality(aesthetics: 0.3, sharpness: 11, faces: [face(eyes: 0.05)]),
                       Quality(aesthetics: 0.2, sharpness: 10, faces: [face(eyes: 0.3)])]) == 1)

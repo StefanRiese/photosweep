@@ -24,11 +24,15 @@ public struct Quality: Codable, Equatable, Sendable {
     public var aesthetics: Double?
     /// Strength of the fine detail. Only comparable between photos of the same scene.
     public var sharpness: Double?
+    /// The same, but only for the person or thing in front. A blurred background does not count against it.
+    public var subjectSharpness: Double?
     public var faces: [Face]
 
-    public init(aesthetics: Double? = nil, sharpness: Double? = nil, faces: [Face] = []) {
+    public init(aesthetics: Double? = nil, sharpness: Double? = nil, subjectSharpness: Double? = nil,
+                faces: [Face] = []) {
         self.aesthetics = aesthetics
         self.sharpness = sharpness
+        self.subjectSharpness = subjectSharpness
         self.faces = faces
     }
 
@@ -40,10 +44,12 @@ public struct Quality: Codable, Equatable, Sendable {
 
     /// Rates every shot of one stack against the others. Higher is better.
     static func rate(_ shots: [Quality]) -> [Double] {
-        let sharpest = shots.compactMap(\.sharpness).max() ?? 0
-        let relative = shots.map { shot in
-            sharpest > 0 ? shot.sharpness.map { $0 / sharpest } : nil
-        }
+        // The subject only counts if it was found in every shot, otherwise different things would be compared.
+        let measured = shots.filter { $0.sharpness != nil }
+        let bySubject = !measured.isEmpty && measured.allSatisfy { $0.subjectSharpness != nil }
+        let values = shots.map { bySubject ? $0.subjectSharpness : $0.sharpness }
+        let sharpest = values.compactMap { $0 }.max() ?? 0
+        let relative = values.map { value in sharpest > 0 ? value.map { $0 / sharpest } : nil }
         let largestFace = shots.flatMap(\.faces).map(\.height).max() ?? 0
         let people = shots.map { $0.faces.filter { $0.height >= largestFace * backgroundFace } }
         let mostPeople = people.map(\.count).max() ?? 0
@@ -74,19 +80,24 @@ public struct Quality: Codable, Equatable, Sendable {
     // MARK: Measuring
 
     /// Strength of the edges in a gray image, one byte per pixel without padding.
-    public static func sharpness(gray: [UInt8], width: Int, height: Int) -> Double? {
-        guard width > 2, height > 2, gray.count == width * height else { return nil }
-        var sum = 0, squares = 0
+    /// With a mask only the pixels count that are not 0 in it. Nil if these are too few to say something.
+    public static func sharpness(gray: [UInt8], width: Int, height: Int, mask: [UInt8]? = nil) -> Double? {
+        guard width > 2, height > 2, gray.count == width * height, mask.map({ $0.count == gray.count }) ?? true
+        else { return nil }
+        var sum = 0, squares = 0, pixels = 0
         gray.withUnsafeBufferPointer { p in
             for y in 1..<(height - 1) {
                 for i in (y * width + 1)..<(y * width + width - 1) {
+                    if let mask, mask[i] == 0 { continue }
+                    pixels += 1
                     let edge = 4 * Int(p[i]) - Int(p[i - 1]) - Int(p[i + 1]) - Int(p[i - width]) - Int(p[i + width])
                     sum += edge
                     squares += edge * edge
                 }
             }
         }
-        let count = Double((width - 2) * (height - 2))
+        guard pixels > 0, pixels * 100 >= (width - 2) * (height - 2) else { return nil }
+        let count = Double(pixels)
         let mean = Double(sum) / count
         return (Double(squares) / count - mean * mean).squareRoot()
     }
