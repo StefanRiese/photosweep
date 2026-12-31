@@ -5,50 +5,55 @@ struct Sidebar: View {
     @Bindable var model: LibraryModel
 
     var body: some View {
-        ScrollViewReader { scroll in
-            List(selection: Binding(get: { model.groupID }, set: { if let id = $0 { model.show(id) } })) {
-                ForEach(model.visible) { group in
-                    row(group).tag(group.id)
+        VStack(spacing: 0) {
+            ScrollViewReader { scroll in
+                List(selection: Binding(get: { model.groupID }, set: { if let id = $0 { model.show(id) } })) {
+                    ForEach(model.visible) { group in
+                        row(group).tag(group.id)
+                    }
+                }
+                // The keys and Confirm select a stack without the list knowing. Only scrolls if it is out of view.
+                .onChange(of: model.groupID) { _, id in
+                    if let id { withAnimation(.easeOut(duration: 0.15)) { scroll.scrollTo(id) } }
                 }
             }
-            // The keys and Confirm select a stack without the list knowing. Only scrolls if it is out of view.
-            .onChange(of: model.groupID) { _, id in
-                if let id { withAnimation(.easeOut(duration: 0.15)) { scroll.scrollTo(id) } }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 8) {
+                    Picker("Category", selection: $model.filter.category) {
+                        Text("Sequences").tag(GroupFilter.Category.sequences)
+                        Text("Clutter").tag(GroupFilter.Category.clutter)
+                    }
+                    Picker("Show", selection: $model.filter.status) {
+                        Text("To Review").tag(GroupFilter.Status.toReview)
+                        Text("Done").tag(GroupFilter.Status.done)
+                        Text("All").tag(GroupFilter.Status.all)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+            }
+            footer
+        }
+    }
+
+    /// Below the list and not on top of it, so that no stack shows through.
+    private var footer: some View {
+        VStack(spacing: 2) {
+            action.padding(.bottom, 6)
+            let doomed = model.photosToDelete
+            Text("\(model.visible.count) of \(total) stacks")
+            Text([String(localized: "\(doomed.count) photos to delete"), model.size(of: doomed)]
+                .compactMap { $0 }.joined(separator: " · "))
+            if model.unreadable > 0 {
+                Text("\(model.unreadable) photos could not be compared")
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            VStack(spacing: 8) {
-                Picker("Category", selection: $model.filter.category) {
-                    Text("Sequences").tag(GroupFilter.Category.sequences)
-                    Text("Clutter").tag(GroupFilter.Category.clutter)
-                }
-                Picker("Show", selection: $model.filter.status) {
-                    Text("To Review").tag(GroupFilter.Status.toReview)
-                    Text("Done").tag(GroupFilter.Status.done)
-                    Text("All").tag(GroupFilter.Status.all)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 2) {
-                action.padding(.bottom, 6)
-                let doomed = model.photosToDelete
-                Text("\(model.visible.count) of \(total) stacks")
-                Text([String(localized: "\(doomed.count) photos to delete"), model.size(of: doomed)]
-                    .compactMap { $0 }.joined(separator: " · "))
-                if model.unreadable > 0 {
-                    Text("\(model.unreadable) photos could not be compared")
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity)
-            .padding(8)
-        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .padding(8)
     }
 
     private var total: Int {
