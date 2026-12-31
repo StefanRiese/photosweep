@@ -1,6 +1,19 @@
-# <img src="Support/AppIcon.svg" width="48" alt=""> Photo Sweep
+<div align="center">
+
+<img src="Support/AppIcon.svg" width="160" alt="Photo Sweep icon">
+
+# Photo Sweep
 
 A Mac app that finds photo sequences in Apple Photos and lets you pick which shots to keep.
+
+[![Build](https://github.com/StefanRiese/photosweep/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/StefanRiese/photosweep/actions/workflows/build.yml)
+[![Last commit](https://img.shields.io/github/last-commit/StefanRiese/photosweep)](https://github.com/StefanRiese/photosweep/commits/main)
+[![Open issues](https://img.shields.io/github/issues/StefanRiese/photosweep)](https://github.com/StefanRiese/photosweep/issues)
+[![License](https://img.shields.io/github/license/StefanRiese/photosweep)](LICENSE)
+![macOS 15 or newer](https://img.shields.io/badge/macOS-15%2B-blue?logo=apple)
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+
+</div>
 
 **Status: prototype.** It builds and works with generated pictures, but has not been used
 on a real library yet. Start with a few unimportant photos.
