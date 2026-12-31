@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test
+      - name: Build app
+        run: |
+          scripts/build-app.sh
+          ditto -c -k --keepParent "build/Photo Sweep.app" build/PhotoSweep.zip
+      - name: Screenshot of the demo
+        continue-on-error: true
+        run: |
+          open "build/Photo Sweep.app" --args --demo
+          sleep 15
+          screencapture -x build/demo.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhotoSweep
+          path: |
+            build/PhotoSweep.zip
+            build/demo.png

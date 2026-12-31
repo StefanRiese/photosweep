@@ -1,0 +1,99 @@
+import Foundation
+import Testing
+@testable import SweepCore
+
+@Suite struct ReviewTests {
+    func review(_ groups: [[Photo]], scores: [String: Double] = [:]) -> Review {
+        var r = Review()
+        r.update(groups: groups.map(PhotoGroup.init), scores: scores)
+        return r
+    }
+
+    let two = [[photo("a", 0), photo("b", 1), photo("c", 2)], [photo("d", 100), photo("e", 101)]]
+
+    @Test func bestScoreIsKeptAndTheRestSuggestedForDeletion() {
+        let r = review(two, scores: ["a": 0.1, "b": 0.9, "c": 0.5])
+        #expect(r.isBest("b"))
+        #expect(["a", "b", "c"].map(r.mark) == [.delete, .keep, .delete])
+    }
+
+    @Test func favoritesAndEditedPhotosAreKept() {
+        let r = review([[photo("a", 0), photo("b", 1, favorite: true), photo("c", 2, edited: true)]],
+                       scores: ["a": 1, "b": 0, "c": 0])
+        #expect(r.isBest("b"))
+        #expect(["a", "b", "c"].map(r.mark) == [.delete, .keep, .keep])
+    }
+
+    @Test func onlyConfirmedGroupsCount() {
+        var r = review(two)
+        #expect(r.confirmedDeletions.isEmpty)
+        r.setState(.confirmed, for: "a")
+        #expect(r.confirmedDeletions == ["b", "c"])
+        r.setState(.skipped, for: "d")
+        #expect(r.confirmedDeletions == ["b", "c"])
+        #expect(r.openCount == 0)
+    }
+
+    @Test func changingAMarkReopensTheGroup() {
+        var r = review(two)
+        r.setState(.confirmed, for: "a")
+        r.toggle("b")
+        #expect(r.mark("b") == .keep)
+        #expect(r.state("a") == .open)
+        #expect(r.confirmedDeletions.isEmpty)
+    }
+
+    @Test func anyNumberCanBeKept() {
+        var r = review(two)
+        r.setMark(.delete, for: ["a", "b", "c"])
+        #expect(r.count(.keep, in: r.groups[0]) == 0)
+        r.setMark(.keep, for: ["a", "b", "c"])
+        #expect(r.count(.keep, in: r.groups[0]) == 3)
+    }
+
+    @Test func nextOpenWrapsAround() {
+        var r = review(two)
+        #expect(r.nextOpen(after: nil) == "a")
+        #expect(r.nextOpen(after: "a") == "d")
+        #expect(r.nextOpen(after: "d") == "a")
+        r.setState(.confirmed, for: "a")
+        r.setState(.confirmed, for: "d")
+        #expect(r.nextOpen(after: "a") == nil)
+    }
+
+    @Test func splitAndMerge() {
+        var r = review([[photo("a", 0), photo("b", 1), photo("c", 2), photo("d", 3)]])
+        r.split(at: "a")
+        #expect(ids(r.groups) == [["a", "b", "c", "d"]])
+        r.split(at: "c")
+        #expect(ids(r.groups) == [["a", "b"], ["c", "d"]])
+        #expect(r.mark("c") == .keep)
+        r.mergeWithNext("a")
+        #expect(ids(r.groups) == [["a", "b", "c", "d"]])
+        r.split(at: "d")
+        #expect(ids(r.groups) == [["a", "b", "c"]])
+        r.mergeWithNext("a")
+        #expect(ids(r.groups) == [["a", "b", "c"]])
+    }
+
+    @Test func splittingAPairRemovesIt() {
+        var r = review([[photo("a", 0), photo("b", 1)]])
+        r.setMark(.delete, for: ["b"])
+        r.setState(.confirmed, for: "a")
+        r.split(at: "b")
+        #expect(r.groups.isEmpty)
+        #expect(r.confirmedDeletions.isEmpty)
+    }
+
+    @Test func regroupingKeepsManualMarksAndUnchangedStates() {
+        var r = review(two)
+        r.setMark(.keep, for: ["c"])
+        r.setState(.confirmed, for: "a")
+        r.setState(.confirmed, for: "d")
+        r.update(groups: [PhotoGroup(photos: Array(two[0].prefix(2))), PhotoGroup(photos: two[1])], scores: [:])
+        #expect(r.state("a") == .open)
+        #expect(r.state("d") == .confirmed)
+        r.update(groups: two.map(PhotoGroup.init), scores: [:])
+        #expect(r.mark("c") == .keep)
+    }
+}
