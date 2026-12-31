@@ -1,10 +1,10 @@
-# Photo Strip
+# Photo Sweep
 
 A Mac app that finds photo sequences in Apple Photos and lets you pick which shots to keep.
 
 **Status: planning. There is no app to download yet.**
 
-Photos already finds identical copies. Photo Strip is for the other case: ten shots of
+Photos already finds identical copies. Photo Sweep is for the other case: ten shots of
 the same scene, of which you only need a few.
 
 ## How it will work
