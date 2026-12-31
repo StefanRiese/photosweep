@@ -103,7 +103,8 @@ struct MainToolbar: ToolbarContent {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
             ForEach([("← →", "Previous or next photo"), ("⇧ ← →", "Select several to compare"),
                      ("↑ ↓", "Previous or next stack"), ("Space", "Switch keep and delete"),
-                     ("K", "Keep"), ("X", "Delete"), ("S", "Skip the stack"), ("↩", "Confirm the stack")],
+                     ("K", "Keep"), ("X", "Delete"), ("S", "Skip the stack"), ("↩", "Confirm the stack"),
+                     ("+ −", "Zoom in and out"), ("0", "Show the whole photo")],
                     id: \.0) { key, action in
                 GridRow {
                     Text(key).bold()

@@ -52,6 +52,15 @@ import Vision
         #expect(model.groupID == "2-0")
     }
 
+    @Test func zoomStaysWithinAStack() async throws {
+        let model = try await scanned()
+        model.zoom.multiply(by: 3)
+        model.select("0-3")
+        #expect(model.zoom.scale == 3)
+        model.confirm()
+        #expect(!model.zoom.isZoomed)
+    }
+
     @Test func filterMovesToAVisibleGroup() async throws {
         let model = try await scanned()
         model.show("1-0")

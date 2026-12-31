@@ -6,6 +6,8 @@ import SweepCore
 struct GroupView: View {
     @Bindable var model: LibraryModel
     let group: PhotoGroup
+    /// Width of the photos in the strip.
+    @AppStorage("stripPhotoWidth") private var stripWidth = 130.0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -38,7 +40,7 @@ struct GroupView: View {
         HStack(spacing: 8) {
             ForEach(compared) { photo in
                 VStack(spacing: 6) {
-                    PhotoImage(source: model.source, id: photo.id, sizes: [400, 2400], download: true)
+                    ZoomablePhoto(model: model, photo: photo)
                     HStack(spacing: 6) {
                         badge(photo)
                         Text(photo.date, format: .dateTime.day().month().hour().minute().second())
@@ -50,6 +52,7 @@ struct GroupView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topTrailing) { ZoomControls(model: model).padding(24) }
     }
 
     // MARK: Strip
@@ -64,7 +67,7 @@ struct GroupView: View {
                 }
                 .padding(.horizontal, 16)
             }
-            .frame(height: 152)
+            .frame(height: stripWidth * 0.8 + 48)
             .onChange(of: model.focused, initial: true) { _, id in
                 if let id { withAnimation(.easeOut(duration: 0.15)) { scroll.scrollTo(id) } }
             }
@@ -75,8 +78,8 @@ struct GroupView: View {
         let deleted = model.review.mark(photo.id) == .delete
         let selected = model.selection.contains(photo.id)
         return VStack(spacing: 4) {
-            PhotoImage(source: model.source, id: photo.id, sizes: [300], fill: true)
-                .frame(width: 130, height: 104)
+            PhotoImage(source: model.source, id: photo.id, sizes: stripWidth > 150 ? [300, 800] : [300], fill: true)
+                .frame(width: stripWidth, height: stripWidth * 0.8)
                 .opacity(deleted ? 0.4 : 1)
                 .overlay(alignment: .topLeading) { badge(photo).font(.title2).padding(5) }
                 .overlay(alignment: .topTrailing) { symbols(photo).padding(5) }
@@ -138,6 +141,16 @@ struct GroupView: View {
             Label("\(model.review.count(.delete, in: group)) delete", systemImage: "xmark.circle.fill")
                 .foregroundStyle(.red)
             Spacer()
+            HStack(spacing: 6) {
+                Image(systemName: "photo").imageScale(.small)
+                Slider(value: $stripWidth, in: 80...320) { Text("Photo size") }
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .frame(width: 120)
+                Image(systemName: "photo").imageScale(.large)
+            }
+            .foregroundStyle(.secondary)
+            .help("Size of the photos in the strip")
             Menu {
                 Button("Keep All") { model.markAll(.keep) }
                 Button("Delete All") { model.markAll(.delete) }

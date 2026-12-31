@@ -37,6 +37,8 @@ final class LibraryModel {
     /// The photo that the arrow keys move from.
     private(set) var focused: String?
     private var anchor: String?
+    /// Stays the same within a stack, to compare the same detail in every shot.
+    var zoom = Zoom()
     /// Asks before confirming a group of which nothing is kept.
     var asksToDeleteAll = false
 
@@ -194,6 +196,7 @@ final class LibraryModel {
     // MARK: Moving around
 
     func show(_ id: String?) {
+        if id != groupID { zoom = Zoom() }
         groupID = id
         select(group?.photos.first { review.isBest($0.id) }?.id)
     }

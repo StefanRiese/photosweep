@@ -13,7 +13,6 @@ What is done, what comes next, and ideas that are not decided. Finished work mov
 ## Todo
 
 - [ ] Better suggestions: open eyes, face quality, sharpness
-- [ ] Synced zoom when comparing photos side by side
 - [ ] Show how much space a cleanup frees
 - [ ] Put marked photos into an album instead of deleting them
 - [ ] Remember stacks that were split or merged by hand after a restart

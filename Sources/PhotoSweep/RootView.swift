@@ -127,6 +127,9 @@ struct RootView: View {
             case "k": model.markSelection(.keep)
             case "x": model.markSelection(.delete)
             case "s": model.skip()
+            case "+", "=": model.zoom.multiply(by: 1.5)
+            case "-": model.zoom.multiply(by: 1 / 1.5)
+            case "0": model.zoom = Zoom()
             default: return false
             }
         }

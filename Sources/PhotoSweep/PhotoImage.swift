@@ -11,6 +11,12 @@ struct PhotoImage: View {
 
     @State private var image: CGImage?
     @State private var failed = false
+    @State private var shownID: String?
+
+    private struct Request: Equatable {
+        let id: String
+        let sizes: [Int]
+    }
 
     var body: some View {
         // The color sets the size, so a photo that fills the frame does not push it apart.
@@ -27,14 +33,18 @@ struct PhotoImage: View {
                 }
             }
             .clipped()
-            .task(id: id) {
-                image = nil
+            .task(id: Request(id: id, sizes: sizes)) {
+                if shownID != id {
+                    image = nil
+                    shownID = id
+                }
                 failed = false
                 for size in sizes {
                     let loaded = await source.image(
                         id, maxPixels: size, download: download && size == sizes.last)
                     if Task.isCancelled { return }
-                    if let loaded { image = loaded }
+                    // Another size of the same photo may only make it sharper.
+                    if let loaded, loaded.width > image?.width ?? 0 { image = loaded }
                 }
                 failed = image == nil
             }

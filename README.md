@@ -42,8 +42,11 @@ To try it with generated pictures instead: `open "build/Photo Sweep.app" --args 
 | K, X | keep, delete |
 | S | skip the stack |
 | Return | confirm the stack |
+| + − 0 | zoom in, zoom out, whole photo |
 
-Select several photos to compare up to four side by side.
+Select several photos to compare up to four side by side. To zoom, pinch, double-click, or
+hold Command and scroll. Photos side by side zoom and move together, and the zoom stays when
+you go to the next photo of the stack.
 
 - **Filter:** only stacks with at least a number of photos you set, one year, sort order.
 - **Grouping:** how long a pause may be, and how different photos of one stack may look.
