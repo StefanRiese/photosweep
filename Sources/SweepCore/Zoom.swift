@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Magnification and position in a photo. Independent of the size on screen, so that photos side by side can share it.
