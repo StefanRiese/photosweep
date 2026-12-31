@@ -10,6 +10,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/PhotoSweep" "$app/Contents/MacOS/"
 cp Support/Info.plist "$app/Contents/"
 cp Support/AppIcon.icns "$app/Contents/Resources/"
-# Signed for this Mac only. macOS needs a signature to remember the Photos permission.
-codesign --force --sign - "$app"
+# Releases are signed with a certificate, so that the Photos permission stays after an update.
+# Without one ("-") the app is only good for this Mac, and macOS may ask again after each build.
+codesign --force --sign "${SIGN_IDENTITY:--}" "$app"
 echo "Built $app"

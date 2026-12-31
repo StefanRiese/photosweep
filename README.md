@@ -7,6 +7,7 @@
 A Mac app that finds photo sequences in Apple Photos and lets you pick which shots to keep.
 
 [![Build](https://github.com/StefanRiese/photosweep/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/StefanRiese/photosweep/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/StefanRiese/photosweep)](https://github.com/StefanRiese/photosweep/releases/latest)
 [![Last commit](https://img.shields.io/github/last-commit/StefanRiese/photosweep)](https://github.com/StefanRiese/photosweep/commits/main)
 [![Open issues](https://img.shields.io/github/issues/StefanRiese/photosweep)](https://github.com/StefanRiese/photosweep/issues)
 [![License](https://img.shields.io/github/license/StefanRiese/photosweep)](LICENSE)
@@ -21,14 +22,24 @@ on a real library yet. Start with a few unimportant photos.
 Photos already finds identical copies. Photo Sweep is for the other case: ten shots of
 the same scene, of which you only need a few.
 
-## Try it
+## Install
 
-On a Mac with Xcode:
+1. Download `PhotoSweep.zip` from the [latest release](https://github.com/StefanRiese/photosweep/releases/latest),
+   open it, and move Photo Sweep to the Applications folder.
+2. Open it. macOS blocks it the first time, because it is not signed with a paid Apple account.
+3. Go to System Settings › Privacy & Security, scroll down and click *Open Anyway*.
+
+The app looks for a new version once a day and installs it when you click *Install and Restart*.
+You can also use *Check for Updates…* in the app menu, or switch the daily check off there.
+
+To build it yourself, on a Mac with Xcode:
 
     git clone https://github.com/StefanRiese/photosweep.git
     cd photosweep
     scripts/build-app.sh
     open "build/Photo Sweep.app"
+
+## Use it
 
 macOS asks for access to Photos. It only offers full access, there is no read-only permission.
 
@@ -53,7 +64,7 @@ you go to the next photo of the stack.
 
 ## How it works
 
-1. **Scan** the Photos library. Everything stays on the Mac.
+1. **Scan** the Photos library. No photo and no data about it leaves the Mac.
 2. **Group** photos that were taken close together and show the same scene into stacks.
 3. **Choose** in a strip which ones to keep and which to delete. Any number per stack,
    all or none included. The app marks the shot it thinks is best.
@@ -84,6 +95,14 @@ Apple Silicon Mac with macOS 15 or newer. Built with Swift, SwiftUI, PhotoKit an
 
 - `Sources/SweepCore`: grouping, suggestions and marking. No Mac dependencies, `swift test` runs on Linux too.
 - `Sources/PhotoSweep`: the app.
+
+### Publish a release
+
+1. Raise both versions in `Support/Info.plist` and add a section for it to `CHANGELOG.md`.
+2. Push a tag: `git tag v0.2.0 && git push origin v0.2.0`
+
+GitHub builds, tests and signs the app. The app only accepts updates signed with the key of
+`Support/signing-cert.pem`. The key is in the repo secrets `SIGNING_P12` and `SIGNING_PASSWORD`.
 
 ## License
 

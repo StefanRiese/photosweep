@@ -5,6 +5,7 @@ import SweepCore
 @main
 struct PhotoSweepApp: App {
     @State private var model: LibraryModel
+    @State private var updater = Updater()
 
     init() {
         let demo = CommandLine.arguments.contains("--demo")
@@ -21,12 +22,18 @@ struct PhotoSweepApp: App {
 
     var body: some Scene {
         Window("Photo Sweep", id: "main") {
-            RootView(model: model)
+            RootView(model: model, updater: updater)
+                .task { await updater.checkInBackground() }
                 .frame(minWidth: 900, minHeight: 600)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
                     model.saveChoices()
                 }
         }
         .defaultSize(width: 1280, height: 820)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { Task { await updater.checkNow() } }
+            }
+        }
     }
 }

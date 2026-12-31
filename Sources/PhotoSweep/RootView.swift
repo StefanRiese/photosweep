@@ -4,6 +4,7 @@ import SweepCore
 
 struct RootView: View {
     @Bindable var model: LibraryModel
+    @Bindable var updater: Updater
     @State private var keyMonitor: Any?
 
     var body: some View {
@@ -17,6 +18,17 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .toolbar {
+            if let release = updater.release {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Update") { updater.showsWindow = true }
+                        .help("Version \(release.version.description) is available")
+                }
+            }
+        }
+        .sheet(isPresented: $updater.showsWindow) {
+            UpdateView(updater: updater, beforeQuit: model.saveChoices)
+        }
         .onAppear(perform: watchKeys)
         .onDisappear {
             if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }

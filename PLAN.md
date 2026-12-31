@@ -26,12 +26,13 @@ What is done, what comes next, and ideas that are not decided. Finished work mov
 - Filter by album, person or place
 - Copy favorites, albums and keywords from a deleted photo to the kept one
 - Pick up new photos while the app is open
-- Signed and notarized release, so that no build on the own Mac is needed
+- Notarized release with a paid Apple account, so that macOS does not block the first start
 
 ## Decisions
 
 - **Apple Photos only**, through PhotoKit. The library files are never touched directly.
-- **Everything stays on the Mac.** Images are analyzed with Apple's Vision framework.
+- **Photos stay on the Mac.** Images are analyzed with Apple's Vision framework. The only
+  connection of its own is the update check on GitHub.
 - **Any number per stack** can be kept. The app only suggests.
 - **Two steps:** confirming a stack only saves the choice, also over a restart.
   *Finish* deletes, after an overview and the question from macOS.

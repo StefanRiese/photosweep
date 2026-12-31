@@ -154,6 +154,74 @@ import Vision
     }
 }
 
+@Suite struct UpdaterTests {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "photosweep-\(UUID().uuidString)")
+    let identifier = #"identifier "io.github.stefanriese.photosweep""#
+
+    /// A small signed app and a zip of it.
+    func makeApp(_ version: String, in name: String) throws -> (app: URL, zip: URL) {
+        let app = folder.appending(path: "\(name)/Photo Sweep.app")
+        let program = app.appending(path: "Contents/MacOS/PhotoSweep")
+        try FileManager.default.createDirectory(
+            at: program.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: program)
+        let info: NSDictionary = ["CFBundleIdentifier": "io.github.stefanriese.photosweep",
+                                  "CFBundleExecutable": "PhotoSweep", "CFBundlePackageType": "APPL",
+                                  "CFBundleShortVersionString": version]
+        try info.write(to: app.appending(path: "Contents/Info.plist"))
+        try run("/usr/bin/codesign", "--force", "--sign", "-", app.path)
+        let zip = folder.appending(path: "\(name).zip")
+        try run("/usr/bin/ditto", "-c", "-k", "--keepParent", app.path, zip.path)
+        return (app, zip)
+    }
+
+    func run(_ tool: String, _ arguments: String...) throws {
+        let process = try Process.run(URL(fileURLWithPath: tool), arguments: arguments)
+        process.waitUntilExit()
+        try #require(process.terminationStatus == 0)
+    }
+
+    func version(_ app: URL) -> String? {
+        NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String
+    }
+
+    @Test func onlyAGoodUpdateReplacesTheApp() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let old = try makeApp("0.1.0", in: "old").app
+        let zip = try makeApp("0.2.0", in: "new").zip
+        let new = try #require(Version("0.2.0"))
+
+        #expect(throws: UpdateError.signature) { // not signed with the release certificate
+            try Updater.replace(old, with: zip, sha256: nil, version: new)
+        }
+        #expect(throws: UpdateError.damaged) {
+            try Updater.replace(old, with: zip, sha256: "00", version: new, requirement: identifier)
+        }
+        #expect(throws: UpdateError.damaged) { // says it is another version
+            try Updater.replace(old, with: zip, sha256: nil, version: Version("0.3.0")!, requirement: identifier)
+        }
+        #expect(version(old) == "0.1.0")
+
+        try Updater.replace(old, with: zip, sha256: nil, version: new, requirement: identifier)
+        #expect(version(old) == "0.2.0")
+        try Updater.checkSignature(of: old, requirement: identifier)
+    }
+
+    @Test func aChangedAppIsRejected() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let app = try makeApp("0.2.0", in: "new").app
+        try Updater.checkSignature(of: app, requirement: identifier)
+        try Data("x".utf8).write(to: app.appending(path: "Contents/MacOS/extra"))
+        #expect(throws: UpdateError.signature) { try Updater.checkSignature(of: app, requirement: identifier) }
+    }
+
+    @Test func hiddenDownloadPlaceIsRefused() {
+        #expect(throws: UpdateError.place) {
+            try Updater.checkPlace(of: URL(fileURLWithPath: "/private/var/folders/x/AppTranslocation/1/d/Photo Sweep.app"))
+        }
+    }
+}
+
 struct BlindLibrary: PhotoSource {
     func requestAccess() async -> Bool { true }
     func photos() async -> [Photo] { await DemoLibrary().photos() }
