@@ -79,14 +79,14 @@ struct MainToolbar: ToolbarContent {
             }
             Text("Difference allowed: \(model.settings.maxDistance, format: .number.precision(.fractionLength(2)))")
                 .padding(.top, 6)
-            Slider(value: $model.settings.maxDistance, in: 0.1...1.2) { editing in
-                if !editing { model.settingsChanged() }
+            Slider(value: $model.settings.maxDistance, in: 0.1...1.2) {
+                EmptyView()
             } minimumValueLabel: {
                 Text("Same").font(.caption)
             } maximumValueLabel: {
                 Text("Loose").font(.caption)
-            } label: {
-                EmptyView()
+            } onEditingChanged: { editing in
+                if !editing { model.settingsChanged() }
             }
             Divider().padding(.vertical, 4)
             Button("Analyze Everything Again") {
