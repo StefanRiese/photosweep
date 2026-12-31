@@ -5,9 +5,15 @@ struct Sidebar: View {
     @Bindable var model: LibraryModel
 
     var body: some View {
-        List(selection: Binding(get: { model.groupID }, set: { if let id = $0 { model.show(id) } })) {
-            ForEach(model.visible) { group in
-                row(group).tag(group.id)
+        ScrollViewReader { scroll in
+            List(selection: Binding(get: { model.groupID }, set: { if let id = $0 { model.show(id) } })) {
+                ForEach(model.visible) { group in
+                    row(group).tag(group.id)
+                }
+            }
+            // The keys and Confirm select a stack without the list knowing. Only scrolls if it is out of view.
+            .onChange(of: model.groupID) { _, id in
+                if let id { withAnimation(.easeOut(duration: 0.15)) { scroll.scrollTo(id) } }
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {

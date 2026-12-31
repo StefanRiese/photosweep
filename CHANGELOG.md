@@ -5,6 +5,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The list of stacks scrolls along when the next stack is selected with the arrow keys or by confirming.
+
 ## [0.4.1] - 2026-12-31
 
 ### Added
