@@ -14,4 +14,5 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - The analysis and the choices are saved. The next start only analyzes new and changed photos.
 - *Finish* shows everything marked in confirmed stacks and deletes it through Photos.
 - App icon.
+- MIT license.
 - Demo mode with generated pictures (`--demo`).

@@ -68,3 +68,7 @@ Apple Silicon Mac with macOS 15 or newer. Built with Swift, SwiftUI, PhotoKit an
 
 - `Sources/SweepCore`: grouping, suggestions and marking. No Mac dependencies, `swift test` runs on Linux too.
 - `Sources/PhotoSweep`: the app.
+
+## License
+
+[MIT](LICENSE)
