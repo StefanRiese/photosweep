@@ -2,7 +2,7 @@ import AppKit
 import Photos
 import SweepCore
 
-/// Reads the Apple Photos library through PhotoKit.
+/// The Apple Photos library through PhotoKit. `delete` is the only function that changes it.
 final class PhotosLibrary: PhotoSource, @unchecked Sendable {
     private let lock = NSLock()
     private var assets: [String: PHAsset] = [:]
@@ -33,7 +33,7 @@ final class PhotosLibrary: PhotoSource, @unchecked Sendable {
                 id: asset.localIdentifier, date: date,
                 width: asset.pixelWidth, height: asset.pixelHeight,
                 isFavorite: asset.isFavorite, isEdited: asset.hasAdjustments,
-                burstID: asset.burstIdentifier))
+                burstID: asset.burstIdentifier, modified: asset.modificationDate))
         }
         lock.withLock { assets = found }
         return photos
@@ -46,6 +46,19 @@ final class PhotosLibrary: PhotoSource, @unchecked Sendable {
         }
         // The original is not on this Mac: a smaller preview usually is.
         return await request(asset, maxPixels: maxPixels, mode: .fastFormat, network: false)
+    }
+
+    func delete(_ ids: [String]) async throws -> Bool {
+        let doomed = lock.withLock { ids.compactMap { assets[$0] } }
+        guard !doomed.isEmpty else { return true }
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest.deleteAssets(doomed as NSArray)
+            }
+            return true
+        } catch let error as PHPhotosError where error.code == .userCancelled {
+            return false
+        }
     }
 
     private func request(

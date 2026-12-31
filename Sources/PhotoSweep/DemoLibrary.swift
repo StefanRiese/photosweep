@@ -28,6 +28,9 @@ struct DemoLibrary: PhotoSource {
         return Self.draw(scene: parts[0], shot: parts[1], width: min(maxPixels, 1600))
     }
 
+    /// Only pretends: a rescan brings the pictures back.
+    func delete(_ ids: [String]) async throws -> Bool { true }
+
     /// A landscape whose colors and shapes depend on the scene. Each shot is framed slightly differently.
     static func draw(scene: Int, shot: Int, width: Int) -> CGImage? {
         let height = width * 3 / 4

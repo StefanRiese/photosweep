@@ -6,23 +6,44 @@ struct Sidebar: View {
 
     var body: some View {
         List(selection: Binding(get: { model.groupID }, set: { if let id = $0 { model.show(id) } })) {
-            ForEach(model.review.groups) { group in
+            ForEach(model.visible) { group in
                 row(group).tag(group.id)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { settings }
-        .navigationTitle("Photo Sweep")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Picker("Show", selection: $model.filter.status) {
+                Text("To Review").tag(GroupFilter.Status.toReview)
+                Text("Done").tag(GroupFilter.Status.done)
+                Text("All").tag(GroupFilter.Status.all)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 2) {
+                Text("\(model.visible.count) of \(model.review.groups.count) stacks · "
+                     + "\(model.review.confirmedDeletions.count) photos to delete")
+                if model.unreadable > 0 {
+                    Text("\(model.unreadable) photos could not be compared")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(8)
+        }
     }
 
     private func row(_ group: PhotoGroup) -> some View {
         HStack(spacing: 10) {
             PhotoImage(source: model.source, id: group.id, sizes: [120], fill: true)
-                .frame(width: 48, height: 48)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 2) {
                 Text(group.photos[0].date, format: .dateTime.day().month().year())
-                Text("\(group.photos.count) photos · keep \(model.review.count(.keep, in: group))")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text("\(group.photos.count) photos").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             switch model.review.state(group.id) {
@@ -33,35 +54,6 @@ struct Sidebar: View {
                 Image(systemName: "arrow.uturn.right.circle").foregroundStyle(.secondary).help("Skipped")
             }
         }
-        .padding(.vertical, 2)
-    }
-
-    private var settings: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Divider()
-            Group {
-                Text("Longest pause: \(Int(model.settings.maxGap)) s")
-                Slider(value: $model.settings.maxGap, in: 5...300, step: 5) { editing in
-                    if !editing { model.settingsChanged() }
-                }
-                Text("Difference allowed: \(model.settings.maxDistance, format: .number.precision(.fractionLength(2)))")
-                Slider(value: $model.settings.maxDistance, in: 0.1...1.2, step: 0.05) { editing in
-                    if !editing { model.settingsChanged() }
-                }
-                Text(summary).foregroundStyle(.secondary)
-                if model.unreadable > 0 {
-                    Text("\(model.unreadable) photos could not be compared.").foregroundStyle(.orange)
-                }
-            }
-            .font(.caption)
-            .padding(.horizontal, 12)
-        }
-        .padding(.bottom, 10)
-        .background(.bar)
-    }
-
-    private var summary: String {
-        "\(model.review.groups.count) groups, \(model.review.openCount) open · "
-            + "\(model.review.confirmedDeletions.count) marked to delete"
+        .padding(.vertical, 3)
     }
 }

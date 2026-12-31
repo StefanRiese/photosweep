@@ -3,6 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleExecutable</key><string>PhotoSweep</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIdentifier</key><string>io.github.stefanriese.photosweep</string>
 	<key>CFBundleName</key><string>Photo Sweep</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
@@ -12,6 +13,6 @@
 	<key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Photo Sweep looks for photos that show the same scene. This version only reads, it does not change or delete anything.</string>
+	<string>Photo Sweep looks for photos that show the same scene. It deletes only the photos you mark and confirm.</string>
 </dict>
 </plist>

@@ -1,4 +1,6 @@
+import AppKit
 import SwiftUI
+import SweepCore
 
 @main
 struct PhotoSweepApp: App {
@@ -6,8 +8,14 @@ struct PhotoSweepApp: App {
 
     init() {
         let demo = CommandLine.arguments.contains("--demo")
-        let model = LibraryModel(source: demo ? DemoLibrary() : PhotosLibrary())
-        if demo { model.startScan() }
+        let model = demo
+            ? LibraryModel(source: DemoLibrary())
+            : LibraryModel(
+                source: PhotosLibrary(),
+                store: Store(folder: .applicationSupportDirectory.appending(path: "Photo Sweep"),
+                             version: Analyzer.version),
+                defaults: .standard)
+        if demo || model.hasSavedScan { model.startScan() }
         _model = State(initialValue: model)
     }
 
@@ -15,6 +23,9 @@ struct PhotoSweepApp: App {
         Window("Photo Sweep", id: "main") {
             RootView(model: model)
                 .frame(minWidth: 900, minHeight: 600)
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                    model.saveChoices()
+                }
         }
         .defaultSize(width: 1280, height: 820)
     }

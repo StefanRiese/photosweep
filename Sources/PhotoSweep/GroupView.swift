@@ -9,24 +9,16 @@ struct GroupView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Label("Read-only prototype: no photo is deleted, and choices are lost when you quit.",
-                  systemImage: "eye")
-                .font(.caption)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 5)
-                .background(.yellow.opacity(0.25))
             preview
-            Divider()
             strip
-            Divider()
             actions
         }
         .confirmationDialog(
-            "Delete all \(group.photos.count) photos of this group?", isPresented: $model.asksToDeleteAll
+            "Delete all \(group.photos.count) photos of this stack?", isPresented: $model.asksToDeleteAll
         ) {
             Button("Mark All for Deletion", role: .destructive) { model.confirm(evenIfNothingIsKept: true) }
         } message: {
-            Text("No photo in this group is marked to keep.")
+            Text("No photo in this stack is marked to keep.")
         }
     }
 
@@ -56,9 +48,8 @@ struct GroupView: View {
                 }
             }
         }
-        .padding(12)
+        .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: .underPageBackgroundColor))
     }
 
     // MARK: Strip
@@ -71,10 +62,9 @@ struct GroupView: View {
                         thumbnail(photo).id(photo.id)
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.horizontal, 16)
             }
-            .frame(height: 150)
+            .frame(height: 136)
             .onChange(of: model.focused, initial: true) { _, id in
                 if let id { withAnimation(.easeOut(duration: 0.15)) { scroll.scrollTo(id) } }
             }
@@ -142,28 +132,34 @@ struct GroupView: View {
     // MARK: Actions
 
     private var actions: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Group \(model.groupNumber ?? 0) of \(model.review.groups.count) · "
-                     + "keep \(model.review.count(.keep, in: group)), "
-                     + "delete \(model.review.count(.delete, in: group))")
-                Text("← → move · Space switch · K keep · X delete · S skip · ↩ confirm")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+        HStack(spacing: 14) {
+            Label("\(model.review.count(.keep, in: group)) keep", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+            Label("\(model.review.count(.delete, in: group)) delete", systemImage: "xmark.circle.fill")
+                .foregroundStyle(.red)
             Spacer()
-            Menu("Group") {
+            Menu {
+                Button("Keep All") { model.markAll(.keep) }
+                Button("Delete All") { model.markAll(.delete) }
+                Divider()
                 Button("Split Before Selected Photo") { model.splitAtFocus() }
                     .disabled(model.focused == group.photos[0].id)
-                Button("Merge With Next Group") { model.mergeWithNext() }
-                    .disabled(model.groupNumber == model.review.groups.count)
+                Button("Merge With Next Stack in Time") { model.mergeWithNext() }
+                    .disabled(!model.canMerge)
+            } label: {
+                Image(systemName: "ellipsis.circle")
             }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
             .fixedSize()
-            Button("Keep All") { model.markAll(.keep) }
-            Button("Delete All") { model.markAll(.delete) }
-            Button("Skip") { model.skip() }
+            .help("More")
+            Button("Skip") { model.skip() }.help("S")
             Button("Confirm") { model.confirm() }
                 .buttonStyle(.borderedProminent)
+                .help("Return")
         }
-        .padding(12)
+        .controlSize(.large)
+        .monospacedDigit()
+        .padding(16)
     }
 }

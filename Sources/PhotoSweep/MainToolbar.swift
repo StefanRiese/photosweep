@@ -1,0 +1,116 @@
+import SwiftUI
+import SweepCore
+
+/// Filter, grouping, and the rest that is not needed all the time.
+struct MainToolbar: ToolbarContent {
+    @Bindable var model: LibraryModel
+    @State private var showsFilter = false
+    @State private var showsGrouping = false
+    @State private var showsKeys = false
+
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button { showsFilter.toggle() } label: {
+                Label("Filter", systemImage: model.filter.isNarrowed
+                      ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+            }
+            .help("Filter and sort")
+            .popover(isPresented: $showsFilter, arrowEdge: .bottom) { filter }
+
+            Button { showsGrouping.toggle() } label: { Label("Grouping", systemImage: "slider.horizontal.3") }
+                .help("What counts as a sequence")
+                .popover(isPresented: $showsGrouping, arrowEdge: .bottom) { grouping }
+
+            Button { model.startScan() } label: { Label("Rescan", systemImage: "arrow.clockwise") }
+                .help("Look for new photos")
+
+            Button { showsKeys.toggle() } label: { Label("Keyboard", systemImage: "keyboard") }
+                .help("Keyboard shortcuts")
+                .popover(isPresented: $showsKeys, arrowEdge: .bottom) { keys }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Finish…") { model.openCleanup() }
+                .disabled(model.review.confirmedDeletions.isEmpty)
+                .help("Review and delete the marked photos of all confirmed stacks")
+        }
+    }
+
+    private var filter: some View {
+        Form {
+            LabeledContent("At least") {
+                HStack(spacing: 4) {
+                    TextField("Photos", value: minPhotos, format: .number)
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 48)
+                    Stepper("Photos", value: minPhotos, in: GroupFilter.smallestGroup...999).labelsHidden()
+                    Text("photos")
+                }
+            }
+            Picker("Year", selection: $model.filter.year) {
+                Text("All").tag(Int?.none)
+                ForEach(GroupFilter.years(in: model.review), id: \.self) { Text(String($0)).tag(Int?.some($0)) }
+            }
+            Picker("Sort by", selection: $model.filter.order) {
+                Text("Newest first").tag(GroupFilter.Order.newest)
+                Text("Oldest first").tag(GroupFilter.Order.oldest)
+                Text("Most photos").tag(GroupFilter.Order.mostPhotos)
+            }
+            Button("Reset") {
+                let status = model.filter.status
+                model.filter = GroupFilter()
+                model.filter.status = status
+            }
+        }
+        .padding(16)
+        .frame(width: 280)
+    }
+
+    private var minPhotos: Binding<Int> {
+        Binding(get: { model.filter.minPhotos },
+                set: { model.filter.minPhotos = min(max($0, GroupFilter.smallestGroup), 999) })
+    }
+
+    private var grouping: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Longest pause between photos: \(Int(model.settings.maxGap)) s")
+            Slider(value: $model.settings.maxGap, in: 5...300) { editing in
+                if !editing { model.settingsChanged() }
+            }
+            Text("Difference allowed: \(model.settings.maxDistance, format: .number.precision(.fractionLength(2)))")
+                .padding(.top, 6)
+            Slider(value: $model.settings.maxDistance, in: 0.1...1.2) { editing in
+                if !editing { model.settingsChanged() }
+            } minimumValueLabel: {
+                Text("Same").font(.caption)
+            } maximumValueLabel: {
+                Text("Loose").font(.caption)
+            } label: {
+                EmptyView()
+            }
+            Divider().padding(.vertical, 4)
+            Button("Analyze Everything Again") {
+                showsGrouping = false
+                model.analyzeAgain()
+            }
+        }
+        .monospacedDigit()
+        .padding(16)
+        .frame(width: 320)
+    }
+
+    private var keys: some View {
+        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+            ForEach([("← →", "Previous or next photo"), ("⇧ ← →", "Select several to compare"),
+                     ("↑ ↓", "Previous or next stack"), ("Space", "Switch keep and delete"),
+                     ("K", "Keep"), ("X", "Delete"), ("S", "Skip the stack"), ("↩", "Confirm the stack")],
+                    id: \.0) { key, action in
+                GridRow {
+                    Text(key).bold()
+                    Text(action).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(16)
+    }
+}

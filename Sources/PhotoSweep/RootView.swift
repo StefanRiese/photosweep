@@ -29,7 +29,7 @@ struct RootView: View {
             Label("Photo Sweep", systemImage: "photo.stack")
         } description: {
             Text("Finds photo sequences and lets you choose which shots to keep.\n"
-                 + "This prototype only reads. It cannot change or delete a photo.")
+                 + "Nothing is deleted until you click Finish and confirm.")
         } actions: {
             Button("Scan Photos Library") { model.startScan() }
                 .buttonStyle(.borderedProminent)
@@ -65,14 +65,38 @@ struct RootView: View {
     private var main: some View {
         NavigationSplitView {
             Sidebar(model: model)
-                .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 360)
+                .navigationSplitViewColumnWidth(min: 240, ideal: 270, max: 360)
         } detail: {
-            if let group = model.group {
-                GroupView(model: model, group: group)
+            Group {
+                if let group = model.group {
+                    GroupView(model: model, group: group)
+                } else {
+                    nothingToShow
+                }
+            }
+            .toolbar { MainToolbar(model: model) }
+        }
+        .sheet(isPresented: $model.showsCleanup) { CleanupView(model: model) }
+    }
+
+    private var nothingToShow: some View {
+        ContentUnavailableView {
+            if model.review.groups.isEmpty {
+                Label("No sequences found", systemImage: "photo.stack")
+            } else if model.filter.isNarrowed || model.filter.status != .toReview {
+                Label("No matching stacks", systemImage: "line.3.horizontal.decrease")
             } else {
-                ContentUnavailableView(
-                    "No sequences found", systemImage: "photo.stack",
-                    description: Text("Allow longer pauses or less similar photos in the sidebar."))
+                Label("All stacks reviewed", systemImage: "checkmark.circle")
+            }
+        } description: {
+            if model.review.groups.isEmpty {
+                Text("Allow longer pauses or more difference under Grouping.")
+            } else {
+                Text("\(model.review.confirmedDeletions.count) photos are marked to delete.")
+            }
+        } actions: {
+            if model.filter.isNarrowed {
+                Button("Reset Filter") { model.filter = GroupFilter() }
             }
         }
     }
@@ -88,7 +112,7 @@ struct RootView: View {
     }
 
     private func handle(_ event: NSEvent) -> Bool {
-        guard model.phase == .ready, !model.asksToDeleteAll, event.window?.attachedSheet == nil,
+        guard model.phase == .ready, !model.asksToDeleteAll, event.window === NSApp.mainWindow, event.window?.attachedSheet == nil,
               event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         let shift = event.modifierFlags.contains(.shift)
         switch event.keyCode {

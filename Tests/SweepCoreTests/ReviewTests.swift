@@ -51,16 +51,6 @@ import Testing
         #expect(r.count(.keep, in: r.groups[0]) == 3)
     }
 
-    @Test func nextOpenWrapsAround() {
-        var r = review(two)
-        #expect(r.nextOpen(after: nil) == "a")
-        #expect(r.nextOpen(after: "a") == "d")
-        #expect(r.nextOpen(after: "d") == "a")
-        r.setState(.confirmed, for: "a")
-        r.setState(.confirmed, for: "d")
-        #expect(r.nextOpen(after: "a") == nil)
-    }
-
     @Test func splitAndMerge() {
         var r = review([[photo("a", 0), photo("b", 1), photo("c", 2), photo("d", 3)]])
         r.split(at: "a")
@@ -95,5 +85,40 @@ import Testing
         #expect(r.state("d") == .confirmed)
         r.update(groups: two.map(PhotoGroup.init), scores: [:])
         #expect(r.mark("c") == .keep)
+    }
+
+    @Test func oldDecisionsDoNotReturnAfterAMarkChanged() {
+        var r = review(two)
+        r.setState(.confirmed, for: "a")
+        r.update(groups: [PhotoGroup(photos: Array(two[0].suffix(2)))], scores: [:])
+        r.toggle("c")
+        r.update(groups: two.map(PhotoGroup.init), scores: [:])
+        #expect(r.state("a") == .open)
+    }
+
+    @Test func confirmedMarksDoNotFollowNewSuggestions() {
+        var r = review(two, scores: ["a": 1])
+        r.setState(.confirmed, for: "a")
+        r.update(groups: two.map(PhotoGroup.init), scores: ["c": 1])
+        #expect(r.confirmedDeletions == ["b", "c"])
+    }
+
+    @Test func afterCleanupTheRestStaysConfirmed() {
+        var r = review(two)
+        r.setMark(.keep, for: ["b", "c"])
+        r.setMark(.delete, for: ["a"])
+        r.setState(.confirmed, for: "a")
+        r.setState(.confirmed, for: "d")
+        #expect(r.confirmedDeletions == ["a", "e"])
+        r.remove(["a", "e"])
+        #expect(ids(r.groups) == [["b", "c"]])
+        #expect(r.state("b") == .confirmed)
+        #expect(r.confirmedDeletions.isEmpty)
+
+        // The same after a restart, when the groups are found again.
+        var again = Review(choices: r.choices)
+        again.update(groups: [PhotoGroup(photos: Array(two[0].suffix(2)))], scores: [:])
+        #expect(again.state("b") == .confirmed)
+        #expect(again.confirmedDeletions.isEmpty)
     }
 }

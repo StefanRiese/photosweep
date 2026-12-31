@@ -14,26 +14,33 @@ permissions:
   contents: read
 
 jobs:
-  mac:
+  test:
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: Test
-        run: swift test
+      - run: swift build --build-tests
+      - run: swift test --skip-build --no-parallel
+        timeout-minutes: 5
+
+  app:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
       - name: Build app
         run: |
           scripts/build-app.sh
           ditto -c -k --keepParent "build/Photo Sweep.app" build/PhotoSweep.zip
-      - name: Screenshot of the demo
+      - name: Screenshots of the demo
         continue-on-error: true
+        timeout-minutes: 3
         run: |
           open "build/Photo Sweep.app" --args --demo
-          sleep 15
-          screencapture -x build/demo.png
+          for i in 1 2 3; do sleep 20; screencapture -x build/demo-$i.png; done
       - uses: actions/upload-artifact@v4
         with:
           name: PhotoSweep
           path: |
             build/PhotoSweep.zip
-            build/demo.png
+            build/demo-*.png

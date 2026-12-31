@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GroupingSettings: Equatable, Sendable {
+public struct GroupingSettings: Codable, Equatable, Sendable {
     /// Longest pause between two photos of a sequence, in seconds.
     public var maxGap: TimeInterval
     /// Largest fingerprint distance that still counts as the same scene.

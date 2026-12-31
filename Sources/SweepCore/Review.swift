@@ -1,40 +1,50 @@
 import Foundation
 
-public enum Mark: String, Sendable {
+public enum Mark: String, Codable, Sendable {
     case keep, delete
 }
 
-public enum GroupState: String, Sendable {
+public enum GroupState: String, Codable, Sendable {
     case open, confirmed, skipped
 }
 
-/// The groups and what the user chose. It only records choices, it never changes a photo.
+/// The groups and what the user chose. It only records choices, it does not change the library.
 public struct Review: Sendable {
     public private(set) var groups: [PhotoGroup] = []
     private var scores: [String: Double] = [:]
-    /// Choices the user made by hand. Everything else follows the suggestion.
-    private var chosen: [String: Mark] = [:]
+    /// What is worth keeping between two starts of the app.
+    public private(set) var choices: Choices
     private var suggested: [String: Mark] = [:]
     private var best: Set<String> = []
+    /// States of the current groups. Groups that are not listed are open.
     private var states: [String: GroupState] = [:]
 
-    public init() {}
+    public struct Choices: Codable, Equatable, Sendable {
+        /// Marks the user made by hand or confirmed. Everything else follows the suggestion.
+        var marks: [String: Mark] = [:]
+        /// Confirmed and skipped groups by ID. They only count for a group with exactly these photos.
+        var decisions: [String: Decision] = [:]
 
-    /// Shows new groups. Marks made by hand stay, and so does the state of groups that did not change.
-    public mutating func update(groups newGroups: [PhotoGroup], scores: [String: Double]) {
-        let old = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
-        states = states.filter { id, _ in
-            guard let group = old[id] else { return false }
-            return newGroups.contains { $0.id == id && $0.photos.map(\.id) == group.photos.map(\.id) }
+        struct Decision: Codable, Equatable, Sendable {
+            var state: GroupState
+            var photoIDs: [String]
         }
+
+        public init() {}
+    }
+
+    public init(choices: Choices = Choices()) { self.choices = choices }
+
+    /// Shows new groups. Marks made by hand stay, and so do decisions about groups with the same photos.
+    public mutating func update(groups newGroups: [PhotoGroup], scores: [String: Double]) {
         groups = newGroups
         self.scores = scores
-        suggestAll()
+        groupsChanged()
     }
 
     // MARK: Reading
 
-    public func mark(_ photoID: String) -> Mark { chosen[photoID] ?? suggested[photoID] ?? .keep }
+    public func mark(_ photoID: String) -> Mark { choices.marks[photoID] ?? suggested[photoID] ?? .keep }
     public func isBest(_ photoID: String) -> Bool { best.contains(photoID) }
     public func state(_ groupID: String) -> GroupState { states[groupID] ?? .open }
 
@@ -50,21 +60,13 @@ public struct Review: Sendable {
 
     public var openCount: Int { groups.filter { state($0.id) == .open }.count }
 
-    /// The next open group after this one, starting over at the top.
-    public func nextOpen(after groupID: String?) -> String? {
-        let start = groups.firstIndex { $0.id == groupID }.map { $0 + 1 } ?? 0
-        return (groups[start...] + groups[..<start]).first { state($0.id) == .open }?.id
-    }
-
     // MARK: Choosing
 
     /// Marks photos. A confirmed or skipped group is open again afterwards.
     public mutating func setMark(_ mark: Mark, for photoIDs: some Sequence<String>) {
         let ids = Set(photoIDs)
-        for id in ids { chosen[id] = mark }
-        for group in groups where group.photos.contains(where: { ids.contains($0.id) }) {
-            states[group.id] = nil
-        }
+        for id in ids { choices.marks[id] = mark }
+        reopen(groupsWith: ids)
     }
 
     public mutating func toggle(_ photoID: String) {
@@ -72,8 +74,41 @@ public struct Review: Sendable {
     }
 
     public mutating func setState(_ state: GroupState, for groupID: String) {
-        guard groups.contains(where: { $0.id == groupID }) else { return }
-        states[groupID] = state == .open ? nil : state
+        guard let group = groups.first(where: { $0.id == groupID }) else { return }
+        let ids = group.photos.map(\.id)
+        reopen(groupsWith: Set(ids))
+        guard state != .open else { return }
+        if state == .confirmed {
+            // From now on the marks no longer follow a suggestion that may change.
+            for id in ids { choices.marks[id] = mark(id) }
+        }
+        states[groupID] = state
+        choices.decisions[groupID] = .init(state: state, photoIDs: ids)
+    }
+
+    /// Forgets decisions about these photos, also for groups that other settings would show.
+    private mutating func reopen(groupsWith ids: Set<String>) {
+        for (id, decision) in choices.decisions where !ids.isDisjoint(with: decision.photoIDs) {
+            choices.decisions[id] = nil
+            states[id] = nil
+        }
+    }
+
+    /// Takes photos out that were deleted from the library.
+    /// What is left of a confirmed group stays confirmed, so it does not come back for review.
+    public mutating func remove(_ photoIDs: Set<String>) {
+        var decisions: [String: Choices.Decision] = [:]
+        for decision in choices.decisions.values {
+            let rest = decision.photoIDs.filter { !photoIDs.contains($0) }
+            if rest.count > 1 { decisions[rest[0]] = .init(state: decision.state, photoIDs: rest) }
+        }
+        choices.decisions = decisions
+        choices.marks = choices.marks.filter { !photoIDs.contains($0.key) }
+        groups = groups.compactMap { group in
+            let rest = group.photos.filter { !photoIDs.contains($0.id) }
+            return rest.count > 1 ? PhotoGroup(photos: rest) : nil
+        }
+        groupsChanged()
     }
 
     // MARK: Correcting groups
@@ -85,25 +120,30 @@ public struct Review: Sendable {
               let p = groups[g].photos.firstIndex(where: { $0.id == photoID }), p > 0
         else { return }
         let photos = groups[g].photos
-        states[groups[g].id] = nil
+        reopen(groupsWith: Set(photos.map(\.id)))
         let parts = [Array(photos[..<p]), Array(photos[p...])].filter { $0.count > 1 }
         groups.replaceSubrange(g...g, with: parts.map(PhotoGroup.init))
-        suggestAll()
+        groupsChanged()
     }
 
     /// Joins a group with the one after it.
     public mutating func mergeWithNext(_ groupID: String) {
         guard let g = groups.firstIndex(where: { $0.id == groupID }), g + 1 < groups.count else { return }
-        states[groups[g].id] = nil
-        states[groups[g + 1].id] = nil
         let photos = (groups[g].photos + groups[g + 1].photos).sorted { ($0.date, $0.id) < ($1.date, $1.id) }
+        reopen(groupsWith: Set(photos.map(\.id)))
         groups.replaceSubrange(g...(g + 1), with: [PhotoGroup(photos: photos)])
-        suggestAll()
+        groupsChanged()
     }
 
     // MARK: Suggestions
 
-    private mutating func suggestAll() {
+    private mutating func groupsChanged() {
+        states = [:]
+        for group in groups {
+            if let decision = choices.decisions[group.id], decision.photoIDs == group.photos.map(\.id) {
+                states[group.id] = decision.state
+            }
+        }
         suggested = [:]
         best = []
         for group in groups {

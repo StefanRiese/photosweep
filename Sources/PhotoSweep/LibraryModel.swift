@@ -14,7 +14,22 @@ final class LibraryModel {
     private(set) var photoCount = 0
     /// Photos that could not be analyzed, for example because no preview is on this Mac.
     private(set) var unreadable = 0
-    private(set) var review = Review()
+    private(set) var review: Review {
+        didSet {
+            updateVisible()
+            if review.choices != oldValue.choices { saveChoicesSoon() }
+        }
+    }
+    /// The groups that pass the filter, in the order of the sidebar.
+    private(set) var visible: [PhotoGroup] = []
+    var filter: GroupFilter {
+        didSet {
+            guard filter != oldValue else { return }
+            saveSetting(filter, "filter")
+            updateVisible()
+            if !visible.contains(where: { $0.id == groupID }) { show(visible.first?.id) }
+        }
+    }
 
     /// The group on screen, and the photos selected in its strip.
     private(set) var groupID: String?
@@ -25,16 +40,35 @@ final class LibraryModel {
     /// Asks before confirming a group of which nothing is kept.
     var asksToDeleteAll = false
 
-    var settings = GroupingSettings()
+    var settings: GroupingSettings
+
+    var showsCleanup = false
+    private(set) var isDeleting = false
+    private(set) var cleanupError: String?
 
     private var photos: [Photo] = []
     private var analyses: [String: Analysis] = [:]
     private var scan: Task<Void, Never>?
+    /// Nil if nothing should be kept, as in the demo.
+    private let store: Store?
+    private let defaults: UserDefaults?
+    private var pendingSave: Task<Void, Never>?
 
-    init(source: PhotoSource) { self.source = source }
+    init(source: PhotoSource, store: Store? = nil, defaults: UserDefaults? = nil) {
+        self.source = source
+        self.store = store
+        self.defaults = defaults
+        review = Review(choices: store?.loadChoices() ?? .init())
+        filter = Self.setting("filter", defaults) ?? GroupFilter()
+        settings = Self.setting("grouping", defaults) ?? GroupingSettings()
+    }
+
+    /// True if an earlier scan can be shown again.
+    var hasSavedScan: Bool { store?.hasAnalyses ?? false }
 
     var group: PhotoGroup? { review.groups.first { $0.id == groupID } }
-    var groupNumber: Int? { review.groups.firstIndex { $0.id == groupID }.map { $0 + 1 } }
+    /// Position in the sidebar. Nil if the filter hides the group.
+    var groupNumber: Int? { visible.firstIndex { $0.id == groupID }.map { $0 + 1 } }
 
     // MARK: Scanning
 
@@ -45,6 +79,11 @@ final class LibraryModel {
             guard await source.requestAccess() else { phase = .denied; return }
             photos = await source.photos()
             photoCount = photos.count
+            if let store {
+                let photos = photos
+                let saved = await Task.detached { store.loadAnalyses(for: photos) }.value
+                analyses = saved.merging(analyses.filter { id, _ in saved[id] == nil }) { old, _ in old }
+            }
             await analyzeAndGroup()
         }
     }
@@ -54,8 +93,16 @@ final class LibraryModel {
         scan?.cancel()
     }
 
+    /// Forgets the saved analysis and starts over. Choices stay.
+    func analyzeAgain() {
+        analyses = [:]
+        try? store?.save([:], for: [])
+        startScan()
+    }
+
     /// Applies changed settings. A longer pause can make more photos worth analyzing.
     func settingsChanged() {
+        saveSetting(settings, "grouping")
         scan?.cancel()
         scan = Task { await analyzeAndGroup() }
     }
@@ -63,7 +110,10 @@ final class LibraryModel {
     private func analyzeAndGroup() async {
         let candidates = Grouper.candidates(photos, maxGap: settings.maxGap)
         let missing = candidates.map(\.id).filter { analyses[$0] == nil }
-        if !missing.isEmpty { await analyze(missing) }
+        if !missing.isEmpty {
+            await analyze(missing)
+            await saveAnalyses()
+        }
         let current = scan
         if Task.isCancelled, current?.isCancelled == false { return } // a newer run took over
         unreadable = candidates.filter { analyses[$0.id] == nil }.count
@@ -82,7 +132,7 @@ final class LibraryModel {
                 tasks.addTask(priority: .userInitiated) {
                     guard let image = await source.image(id, maxPixels: Analyzer.imageSize, download: false)
                     else { return (id, nil) }
-                    return (id, Analyzer.analyze(image))
+                    return (id, await Analyzer.analyzeInBackground(image))
                 }
             }
             for _ in 0..<4 { addNext() }
@@ -92,16 +142,54 @@ final class LibraryModel {
                 if !Task.isCancelled, done % 10 == 0 || done == ids.count {
                     phase = .analyzing(done: done, total: ids.count)
                 }
+                // So that not everything is lost if the app quits during a long first scan.
+                if done % 2000 == 0 { await saveAnalyses() }
                 addNext()
             }
         }
     }
 
+    // MARK: Saving
+
+    private func saveAnalyses() async {
+        guard let store else { return }
+        let analyses = analyses, photos = photos
+        await Task.detached {
+            do { try store.save(analyses, for: photos) } catch { NSLog("Could not save the analysis: \(error)") }
+        }.value
+    }
+
+    private func saveChoicesSoon() {
+        guard store != nil else { return }
+        pendingSave?.cancel()
+        pendingSave = Task {
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { saveChoices() }
+        }
+    }
+
+    func saveChoices() {
+        pendingSave?.cancel()
+        do { try store?.save(review.choices) } catch { NSLog("Could not save the choices: \(error)") }
+    }
+
+    private func saveSetting(_ value: some Encodable, _ key: String) {
+        defaults?.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+
+    private static func setting<T: Decodable>(_ key: String, _ defaults: UserDefaults?) -> T? {
+        defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    // MARK: Groups
+
     private func regroup() {
         let groups = Grouper.groups(photos, analyses: analyses, settings: settings)
         review.update(groups: groups, scores: analyses.compactMapValues(\.score))
-        if group == nil { show(review.nextOpen(after: nil) ?? review.groups.first?.id) } else { fixSelection() }
+        if group == nil { show(visible.first?.id) } else { fixSelection() }
     }
+
+    private func updateVisible() { visible = filter.apply(to: review) }
 
     // MARK: Moving around
 
@@ -111,9 +199,9 @@ final class LibraryModel {
     }
 
     func moveGroup(by offset: Int) {
-        guard let number = groupNumber else { return }
+        guard let number = groupNumber else { show(visible.first?.id); return }
         let index = number - 1 + offset
-        if review.groups.indices.contains(index) { show(review.groups[index].id) }
+        if visible.indices.contains(index) { show(visible[index].id) }
     }
 
     func select(_ id: String?) {
@@ -172,31 +260,73 @@ final class LibraryModel {
             asksToDeleteAll = true
             return
         }
-        review.setState(.confirmed, for: group.id)
-        goToNextOpen()
+        finish(group.id, as: .confirmed)
     }
 
     func skip() {
-        guard let groupID else { return }
-        review.setState(.skipped, for: groupID)
-        goToNextOpen()
+        if let groupID { finish(groupID, as: .skipped) }
     }
 
-    private func goToNextOpen() {
-        if let next = review.nextOpen(after: groupID) { show(next) }
+    /// Moves on to the next open group in the sidebar, starting over at the top.
+    private func finish(_ id: String, as state: GroupState) {
+        let order = visible.map(\.id)
+        let start = order.firstIndex(of: id).map { $0 + 1 } ?? 0
+        review.setState(state, for: id)
+        let next = (order[start...] + order[..<start]).first { review.state($0) == .open && $0 != id }
+        if let next { show(next) } else if !visible.contains(where: { $0.id == id }) { show(nil) }
     }
+
+    // MARK: Cleaning up
+
+    /// Everything marked to delete in confirmed stacks, also in stacks that the filter hides.
+    var photosToDelete: [Photo] {
+        let ids = Set(review.confirmedDeletions)
+        return review.groups.flatMap(\.photos).filter { ids.contains($0.id) }
+    }
+
+    func openCleanup() {
+        cleanupError = nil
+        showsCleanup = true
+    }
+
+    /// Deletes exactly the photos that the overview showed.
+    func cleanUp(_ shown: [Photo]) async {
+        guard !isDeleting, !shown.isEmpty else { return }
+        isDeleting = true
+        cleanupError = nil
+        defer { isDeleting = false }
+        let ids = shown.map(\.id)
+        do {
+            guard try await source.delete(ids) else { return }
+        } catch {
+            cleanupError = error.localizedDescription
+            return
+        }
+        let gone = Set(ids)
+        photos.removeAll { gone.contains($0.id) }
+        photoCount = photos.count
+        review.remove(gone)
+        saveChoices()
+        showsCleanup = false
+        if group == nil { show(visible.first?.id) } else { fixSelection() }
+    }
+
+    // MARK: Correcting stacks
 
     func splitAtFocus() {
         guard let focused else { return }
         let next = (groupNumber ?? 1) - 1
         review.split(at: focused)
         if group == nil {
-            show(review.groups.isEmpty ? nil : review.groups[min(next, review.groups.count - 1)].id)
+            show(visible.isEmpty ? nil : visible[min(next, visible.count - 1)].id)
         } else {
             show(groupID)
         }
     }
 
+    var canMerge: Bool { groupID != nil && groupID != review.groups.last?.id }
+
+    /// The next group in time, whatever the order of the sidebar.
     func mergeWithNext() {
         guard let groupID else { return }
         review.mergeWithNext(groupID)

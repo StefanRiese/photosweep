@@ -9,10 +9,12 @@ public struct Photo: Identifiable, Hashable, Sendable {
     public let isFavorite: Bool
     public let isEdited: Bool
     public let burstID: String?
+    /// Last change in the library. A changed photo is analyzed again.
+    public let modified: Date?
 
     public init(
         id: String, date: Date, width: Int = 0, height: Int = 0,
-        isFavorite: Bool = false, isEdited: Bool = false, burstID: String? = nil
+        isFavorite: Bool = false, isEdited: Bool = false, burstID: String? = nil, modified: Date? = nil
     ) {
         self.id = id
         self.date = date
@@ -21,6 +23,7 @@ public struct Photo: Identifiable, Hashable, Sendable {
         self.isFavorite = isFavorite
         self.isEdited = isEdited
         self.burstID = burstID
+        self.modified = modified
     }
 }
 
