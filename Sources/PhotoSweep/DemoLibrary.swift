@@ -11,7 +11,11 @@ struct DemoLibrary: PhotoSource {
 
     func photos() async -> [Photo] {
         let start = Date(timeIntervalSince1970: 1_780_000_000)
-        return (0..<Self.scenes).flatMap { scene in
+        let screenshots = (0..<5).map { i in
+            Photo(id: "s-\(i)", date: start.addingTimeInterval(Double(i) * 7200 - 86400),
+                  width: 1290, height: 2796, isScreenshot: true)
+        }
+        return screenshots + (0..<Self.scenes).flatMap { scene in
             (0..<Self.shotsPerScene[scene]).map { shot in
                 Photo(
                     id: "\(scene)-\(shot)",
@@ -23,6 +27,7 @@ struct DemoLibrary: PhotoSource {
     }
 
     func image(_ id: String, maxPixels: Int, download: Bool) async -> CGImage? {
+        if id.hasPrefix("s-") { return Self.drawScreen(Int(id.dropFirst(2)) ?? 0, height: min(maxPixels, 1600)) }
         let parts = id.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 2 else { return nil }
         return Self.draw(scene: parts[0], shot: parts[1], width: min(maxPixels, 1600))
@@ -34,6 +39,31 @@ struct DemoLibrary: PhotoSource {
 
     /// Only pretends: a rescan brings the pictures back.
     func delete(_ ids: [String]) async throws -> Bool { true }
+
+    /// Something like a list on a phone.
+    static func drawScreen(_ number: Int, height: Int) -> CGImage? {
+        let width = height * 1290 / 2796
+        guard let c = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        let w = Double(width), h = Double(height)
+        func fill(_ gray: Double, _ x: Double, _ y: Double, _ width: Double, _ height: Double) {
+            c.setFillColor(CGColor(srgbRed: gray, green: gray, blue: min(gray + 0.03, 1), alpha: 1))
+            c.fill(CGRect(x: x * w, y: (1 - y - height) * h, width: width * w, height: height * h))
+        }
+        fill(0.95, 0, 0, 1, 1)
+        fill(0.2, 0.06, 0.07, 0.5, 0.03)
+        for row in 0..<9 {
+            let y = 0.14 + Double(row) * 0.09
+            fill(1, 0.04, y, 0.92, 0.075)
+            fill(0.55 + 0.05 * Double((row + number) % 6), 0.08, y + 0.015, 0.1, 0.045)
+            fill(0.35, 0.24, y + 0.018, 0.3 + 0.05 * Double((row * 3 + number) % 7), 0.012)
+            fill(0.7, 0.24, y + 0.043, 0.25 + 0.06 * Double((row + number * 2) % 6), 0.01)
+        }
+        return c.makeImage()
+    }
 
     /// A landscape that depends on the scene. Each shot is framed slightly differently.
     static func draw(scene: Int, shot: Int, width: Int) -> CGImage? {

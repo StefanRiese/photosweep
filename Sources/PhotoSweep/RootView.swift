@@ -71,7 +71,7 @@ struct RootView: View {
     private func progress(_ done: Int, _ total: Int) -> some View {
         VStack(spacing: 12) {
             ProgressView(value: Double(done), total: Double(max(total, 1))) {
-                Text("Comparing photos")
+                Text("Analyzing photos")
             } currentValueLabel: {
                 Text("\(done) of \(total) · \(model.photoCount) photos in the library")
             }
@@ -88,6 +88,7 @@ struct RootView: View {
             Group {
                 if let group = model.group {
                     GroupView(model: model, group: group)
+                        .navigationSubtitle(subtitle(group))
                 } else {
                     nothingToShow
                 }
@@ -95,6 +96,12 @@ struct RootView: View {
             .toolbar { MainToolbar(model: model) }
         }
         .sheet(isPresented: $model.showsCleanup) { CleanupView(model: model) }
+        .sheet(isPresented: $model.showsClearCases) { ClearCasesView(model: model) }
+    }
+
+    private func subtitle(_ group: PhotoGroup) -> Text {
+        if let topic = group.topic { return Text(topic.title) }
+        return model.review.isClear(group.id) ? Text("Clear case") : Text("Close call")
     }
 
     private var nothingToShow: some View {
@@ -114,7 +121,7 @@ struct RootView: View {
             }
         } actions: {
             if model.filter.isNarrowed {
-                Button("Reset Filter") { model.filter = GroupFilter() }
+                Button("Reset Filter") { model.filter.reset() }
             }
         }
     }

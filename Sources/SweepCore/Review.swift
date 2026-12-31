@@ -11,11 +11,13 @@ public enum GroupState: String, Codable, Sendable {
 /// The groups and what the user chose. It only records choices, it does not change the library.
 public struct Review: Sendable {
     public private(set) var groups: [PhotoGroup] = []
-    private var qualities: [String: Quality] = [:]
+    private var analyses: [String: Analysis] = [:]
+    private var varietyDistance: Double?
     /// What is worth keeping between two starts of the app.
     public private(set) var choices: Choices
     private var suggested: [String: Mark] = [:]
     private var best: Set<String> = []
+    private var clear: Set<String> = []
     /// States of the current groups. Groups that are not listed are open.
     private var states: [String: GroupState] = [:]
 
@@ -36,16 +38,20 @@ public struct Review: Sendable {
     public init(choices: Choices = Choices()) { self.choices = choices }
 
     /// Shows new groups. Marks made by hand stay, and so do decisions about groups with the same photos.
-    public mutating func update(groups newGroups: [PhotoGroup], qualities: [String: Quality]) {
+    public mutating func update(groups newGroups: [PhotoGroup], analyses: [String: Analysis], varietyDistance: Double? = nil) {
         groups = newGroups
-        self.qualities = qualities
+        self.analyses = analyses
+        self.varietyDistance = varietyDistance
         groupsChanged()
     }
 
     // MARK: Reading
 
     public func mark(_ photoID: String) -> Mark { choices.marks[photoID] ?? suggested[photoID] ?? .keep }
+    /// One of the shots that the app suggests to keep.
     public func isBest(_ photoID: String) -> Bool { best.contains(photoID) }
+    /// True if the suggestion for this sequence hardly needs a second look.
+    public func isClear(_ groupID: String) -> Bool { clear.contains(groupID) }
     public func state(_ groupID: String) -> GroupState { states[groupID] ?? .open }
 
     public func count(_ mark: Mark, in group: PhotoGroup) -> Int {
@@ -100,13 +106,13 @@ public struct Review: Sendable {
         var decisions: [String: Choices.Decision] = [:]
         for decision in choices.decisions.values {
             let rest = decision.photoIDs.filter { !photoIDs.contains($0) }
-            if rest.count > 1 { decisions[rest[0]] = .init(state: decision.state, photoIDs: rest) }
+            if !rest.isEmpty { decisions[rest[0]] = .init(state: decision.state, photoIDs: rest) }
         }
         choices.decisions = decisions
         choices.marks = choices.marks.filter { !photoIDs.contains($0.key) }
         groups = groups.compactMap { group in
             let rest = group.photos.filter { !photoIDs.contains($0.id) }
-            return rest.count > 1 ? PhotoGroup(photos: rest) : nil
+            return rest.count >= group.smallest ? PhotoGroup(photos: rest, topic: group.topic) : nil
         }
         groupsChanged()
     }
@@ -119,16 +125,21 @@ public struct Review: Sendable {
         guard let g = groups.firstIndex(where: { $0.photos.contains { $0.id == photoID } }),
               let p = groups[g].photos.firstIndex(where: { $0.id == photoID }), p > 0
         else { return }
-        let photos = groups[g].photos
+        let photos = groups[g].photos, topic = groups[g].topic, smallest = groups[g].smallest
         reopen(groupsWith: Set(photos.map(\.id)))
-        let parts = [Array(photos[..<p]), Array(photos[p...])].filter { $0.count > 1 }
-        groups.replaceSubrange(g...g, with: parts.map(PhotoGroup.init))
+        let parts = [Array(photos[..<p]), Array(photos[p...])].filter { $0.count >= smallest }
+        groups.replaceSubrange(g...g, with: parts.map { PhotoGroup(photos: $0, topic: topic) })
         groupsChanged()
     }
 
-    /// Joins a group with the one after it.
+    public func canMerge(_ groupID: String) -> Bool {
+        guard let g = groups.firstIndex(where: { $0.id == groupID }), g + 1 < groups.count else { return false }
+        return groups[g].topic == nil && groups[g + 1].topic == nil
+    }
+
+    /// Joins a sequence with the one after it.
     public mutating func mergeWithNext(_ groupID: String) {
-        guard let g = groups.firstIndex(where: { $0.id == groupID }), g + 1 < groups.count else { return }
+        guard canMerge(groupID), let g = groups.firstIndex(where: { $0.id == groupID }) else { return }
         let photos = (groups[g].photos + groups[g + 1].photos).sorted { ($0.date, $0.id) < ($1.date, $1.id) }
         reopen(groupsWith: Set(photos.map(\.id)))
         groups.replaceSubrange(g...(g + 1), with: [PhotoGroup(photos: photos)])
@@ -146,24 +157,16 @@ public struct Review: Sendable {
         }
         suggested = [:]
         best = []
-        for group in groups {
-            let top = Self.bestPhoto(in: group, qualities: qualities)
-            best.insert(top.id)
+        clear = []
+        // Nothing is suggested for screenshots and documents: only the user knows which are still needed.
+        for group in groups where group.topic == nil {
+            let suggestion = Suggestion.make(for: group, analyses: analyses, varietyDistance: varietyDistance)
+            best.formUnion(suggestion.keepers)
+            if suggestion.isClear { clear.insert(group.id) }
             for photo in group.photos {
-                let keep = photo.id == top.id || photo.isFavorite || photo.isEdited
+                let keep = suggestion.keepers.contains(photo.id) || photo.isFavorite || photo.isEdited
                 suggested[photo.id] = keep ? .keep : .delete
             }
         }
-    }
-
-    /// Favorites first, then edited photos, then the rating, then the resolution. The earliest wins a tie.
-    static func bestPhoto(in group: PhotoGroup, qualities: [String: Quality]) -> Photo {
-        let ratings = Quality.rate(group.photos.map { qualities[$0.id] ?? Quality() })
-        let ranks = zip(group.photos, ratings).map { photo, rating in
-            [photo.isFavorite ? 1 : 0, photo.isEdited ? 1 : 0, rating, Double(photo.width * photo.height)]
-        }
-        var top = 0
-        for i in ranks.indices where ranks[top].lexicographicallyPrecedes(ranks[i]) { top = i }
-        return group.photos[top]
     }
 }

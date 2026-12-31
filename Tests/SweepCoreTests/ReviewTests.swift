@@ -5,7 +5,7 @@ import Testing
 @Suite struct ReviewTests {
     func review(_ groups: [[Photo]], scores: [String: Double] = [:]) -> Review {
         var r = Review()
-        r.update(groups: groups.map(PhotoGroup.init), qualities: scores.mapValues { Quality(aesthetics: $0) })
+        r.update(groups: groups.map { PhotoGroup(photos: $0) }, analyses: scores.mapValues { Analysis(fingerprint: [], quality: Quality(aesthetics: $0)) })
         return r
     }
 
@@ -80,26 +80,26 @@ import Testing
         r.setMark(.keep, for: ["c"])
         r.setState(.confirmed, for: "a")
         r.setState(.confirmed, for: "d")
-        r.update(groups: [PhotoGroup(photos: Array(two[0].prefix(2))), PhotoGroup(photos: two[1])], qualities: [:])
+        r.update(groups: [PhotoGroup(photos: Array(two[0].prefix(2))), PhotoGroup(photos: two[1])], analyses: [:])
         #expect(r.state("a") == .open)
         #expect(r.state("d") == .confirmed)
-        r.update(groups: two.map(PhotoGroup.init), qualities: [:])
+        r.update(groups: two.map { PhotoGroup(photos: $0) }, analyses: [:])
         #expect(r.mark("c") == .keep)
     }
 
     @Test func oldDecisionsDoNotReturnAfterAMarkChanged() {
         var r = review(two)
         r.setState(.confirmed, for: "a")
-        r.update(groups: [PhotoGroup(photos: Array(two[0].suffix(2)))], qualities: [:])
+        r.update(groups: [PhotoGroup(photos: Array(two[0].suffix(2)))], analyses: [:])
         r.toggle("c")
-        r.update(groups: two.map(PhotoGroup.init), qualities: [:])
+        r.update(groups: two.map { PhotoGroup(photos: $0) }, analyses: [:])
         #expect(r.state("a") == .open)
     }
 
     @Test func confirmedMarksDoNotFollowNewSuggestions() {
         var r = review(two, scores: ["a": 1])
         r.setState(.confirmed, for: "a")
-        r.update(groups: two.map(PhotoGroup.init), qualities: ["c": Quality(aesthetics: 1)])
+        r.update(groups: two.map { PhotoGroup(photos: $0) }, analyses: ["c": Analysis(fingerprint: [], quality: Quality(aesthetics: 1))])
         #expect(r.confirmedDeletions == ["b", "c"])
     }
 
@@ -117,7 +117,7 @@ import Testing
 
         // The same after a restart, when the groups are found again.
         var again = Review(choices: r.choices)
-        again.update(groups: [PhotoGroup(photos: Array(two[0].suffix(2)))], qualities: [:])
+        again.update(groups: [PhotoGroup(photos: Array(two[0].suffix(2)))], analyses: [:])
         #expect(again.state("b") == .confirmed)
         #expect(again.confirmedDeletions.isEmpty)
     }

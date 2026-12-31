@@ -16,7 +16,7 @@ import Testing
             PhotoGroup(photos: (0..<count).map { photo("\(name)\($0)", start + Double($0)) })
         }
         var r = Review()
-        r.update(groups: groups, qualities: [:])
+        r.update(groups: groups, analyses: [:])
         return r
     }
 
@@ -87,7 +87,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: folder) }
         let groups = [PhotoGroup(photos: [photo("a", 0), photo("b", 1), photo("c", 2)])]
         var before = Review()
-        before.update(groups: groups, qualities: [:])
+        before.update(groups: groups, analyses: [:])
         before.setMark(.keep, for: ["c"])
         before.setState(.confirmed, for: "a")
         let store = Store(folder: folder, version: "1")
@@ -95,7 +95,7 @@ import Testing
         try store.save(before.choices)
 
         var after = Review(choices: try #require(store.loadChoices()))
-        after.update(groups: groups, qualities: [:])
+        after.update(groups: groups, analyses: [:])
         #expect(after.state("a") == .confirmed)
         #expect(after.confirmedDeletions == ["b"])
     }

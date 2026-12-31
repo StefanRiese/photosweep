@@ -20,7 +20,9 @@ What is done, what comes next, and ideas that are not decided. Finished work mov
 ## Ideas
 
 - Exact duplicates across the whole library, not only within a sequence
-- Similar videos, screenshots, blurry or dark photos
+- Learn from your corrections which shots you like
+- Say why a shot is suggested
+- Similar videos, blurry or dark photos
 - Filter by album, person or place
 - Copy favorites, albums and keywords from a deleted photo to the kept one
 - Pick up new photos while the app is open

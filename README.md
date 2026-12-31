@@ -66,6 +66,9 @@ Select several photos to compare up to four side by side. To zoom, pinch, double
 hold Command and scroll. Photos side by side zoom and move together, and the zoom stays when
 you go to the next photo of the stack.
 
+- **Clear stacks:** the app tells how sure it is. Clear cases can be confirmed together after a quick look.
+- **Clutter:** screenshots, receipts, documents and whiteboards by month. Nothing is suggested for
+  deletion here, you decide.
 - **Filter:** only stacks with at least a number of photos you set, one year, sort order.
 - **Settings** (⌘,): light, dark or automatic appearance, and the daily update check.
 - **Grouping:** how long a pause may be, and how different photos of one stack may look.
@@ -75,7 +78,7 @@ you go to the next photo of the stack.
 1. **Scan** the Photos library. No photo and no data about it leaves the Mac.
 2. **Group** photos that were taken close together and show the same scene into stacks.
 3. **Choose** in a strip which ones to keep and which to delete. Any number per stack,
-   all or none included. The app marks the shot it thinks is best.
+   all or none included. The app marks the shots it thinks are worth keeping.
 4. **Finish** whenever you like: an overview shows everything marked in confirmed stacks,
    then it is deleted in one go.
 

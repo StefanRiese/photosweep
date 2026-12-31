@@ -1,4 +1,5 @@
 import CoreImage
+import CoreText
 import Foundation
 import SweepCore
 import Testing
@@ -15,6 +16,50 @@ import Vision
             .distance(to: Analysis(fingerprint: Analyzer.values(b))))
         print("Vision distance \(expected), own distance \(own), \(a.elementCount) values")
         #expect(abs(own - Double(expected)) < 0.01)
+    }
+}
+
+@Suite struct TopicTests {
+    @Test func visionKnowsTheLabels() throws {
+        let known = Set(try VNClassifyImageRequest().supportedIdentifiers())
+        for label in Analyzer.topicLabels.flatMap(\.labels) + ["people"] {
+            #expect(known.contains(label), "\(label) is unknown")
+        }
+    }
+
+    /// A white page with lines of text.
+    func page(_ lines: [String], width: Int, height: Int, size: Double) throws -> CGImage {
+        let c = try #require(CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        c.setFillColor(CGColor(gray: 0.97, alpha: 1))
+        c.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let font = CTFontCreateWithName("Courier" as CFString, size, nil)
+        for (i, line) in lines.enumerated() {
+            let text = NSAttributedString(string: line, attributes: [.init(kCTFontAttributeName as String): font])
+            c.textPosition = CGPoint(x: size * 2, y: Double(height) - size * 1.4 * Double(i + 2))
+            CTLineDraw(CTLineCreateWithAttributedString(text), c)
+        }
+        return try #require(c.makeImage())
+    }
+
+    @Test func paperIsTopicAndLandscapeIsNot() throws {
+        let letter = try page((0..<30).map { "Line \($0) of a letter about the garden and the weather" },
+                              width: 800, height: 1000, size: 20)
+        let receipt = try page(["SUPERMARKET", "Main Street 1", "", "Milk        1.29", "Bread       2.49",
+                                "Apples      3.10", "Cheese      4.99", "", "TOTAL      11.87", "CASH       20.00",
+                                "CHANGE      8.13", "", "THANK YOU"], width: 420, height: 700, size: 24)
+        for (name, image) in [("letter", letter), ("receipt", receipt)] {
+            let top = (Analyzer.labels(image) ?? [:]).sorted { $0.value > $1.value }.prefix(6)
+            print("Topic of \(name): \(String(describing: Analyzer.topic(image))), \(top.map { "\($0.key) \($0.value)" })")
+        }
+        #expect(Analyzer.topic(letter) != nil)
+        #expect(Analyzer.topic(receipt) != nil)
+        for scene in 0..<8 {
+            let landscape = try #require(DemoLibrary.draw(scene: scene, shot: 0, width: Analyzer.topicImageSize))
+            #expect(Analyzer.topic(landscape) == nil)
+            #expect(Analyzer.analyzeTopic(landscape)?.fingerprint.isEmpty == true)
+        }
     }
 }
 
@@ -38,19 +83,30 @@ import Vision
 }
 
 @MainActor @Suite struct ModelTests {
+    static var analyses: [String: Analysis]?
+
     func scanned(_ source: PhotoSource = DemoLibrary(), store: Store? = nil) async throws -> LibraryModel {
+        // The demo pictures are analyzed once. Tests that are not about that start from the saved result.
+        let store = store ?? Store(
+            folder: FileManager.default.temporaryDirectory.appending(path: "photosweep-\(UUID().uuidString)"),
+            version: Analyzer.version)
+        if !store.hasAnalyses, let saved = Self.analyses {
+            try store.save(saved, for: await DemoLibrary().photos())
+        }
         let model = LibraryModel(source: source, store: store)
         model.filter.order = .oldest
         model.startScan()
         for _ in 0..<600 where model.phase != .ready { try await Task.sleep(for: .milliseconds(100)) }
         try #require(model.phase == .ready)
+        if Self.analyses == nil { Self.analyses = store.loadAnalyses(for: await DemoLibrary().photos()) }
         return model
     }
 
     @Test func demoScenesBecomeGroups() async throws {
+        Self.analyses = nil
         let model = try await scanned()
         #expect(model.unreadable == 0)
-        #expect(model.review.groups.map(\.photos.count) == [6, 3, 9, 2, 5, 14, 4, 7])
+        #expect(model.visible.map(\.photos.count) == [6, 3, 9, 2, 5, 14, 4, 7])
         #expect(model.groupID == "0-0")
     }
 
@@ -79,6 +135,27 @@ import Vision
         for _ in 0..<50 where model.size(of: model.photosToDelete) == nil { try await Task.sleep(for: .milliseconds(20)) }
         #expect(model.size(of: model.photosToDelete) == Int64(21_000_000).formatted(.byteCount(style: .file)))
         #expect(model.size(of: []) == nil)
+    }
+
+    @Test func clearStacksAreConfirmedTogether() async throws {
+        let model = try await scanned()
+        let clear = model.clearCases.map(\.id)
+        print("Clear: \(clear) of \(model.visible.count)")
+        try #require(!clear.isEmpty)
+        model.confirmAll(clear)
+        #expect(clear.allSatisfy { model.review.state($0) == .confirmed })
+        #expect(model.clearCases.isEmpty)
+        #expect(!model.visible.contains { clear.contains($0.id) })
+        #expect(model.groupID == model.visible.first?.id)
+    }
+
+    @Test func screenshotsAreTheirOwnCategory() async throws {
+        let model = try await scanned()
+        model.filter.category = .clutter
+        #expect(model.visible.flatMap(\.photos).map(\.id) == ["s-0", "s-1", "s-2", "s-3", "s-4"])
+        #expect(model.visible.allSatisfy { $0.topic == .screenshot })
+        #expect(model.focused == "s-0")
+        #expect(model.review.count(.delete, in: model.visible[0]) == 0)
     }
 
     @Test func zoomStaysWithinAStack() async throws {

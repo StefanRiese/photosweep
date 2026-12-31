@@ -37,14 +37,26 @@ struct MainToolbar: ToolbarContent {
 
     private var filter: some View {
         Form {
-            LabeledContent("At least") {
-                HStack(spacing: 4) {
-                    TextField("Photos", value: minPhotos, format: .number)
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 48)
-                    Stepper("Photos", value: minPhotos, in: GroupFilter.smallestGroup...999).labelsHidden()
-                    Text("photos")
+            if model.filter.category == .sequences {
+                LabeledContent("At least") {
+                    HStack(spacing: 4) {
+                        TextField("Photos", value: minPhotos, format: .number)
+                            .labelsHidden()
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 48)
+                        Stepper("Photos", value: minPhotos, in: GroupFilter.smallestGroup...999).labelsHidden()
+                        Text("photos")
+                    }
+                }
+                Picker("Suggestion", selection: $model.filter.certainty) {
+                    Text("All").tag(GroupFilter.Certainty.all)
+                    Text("Clear case").tag(GroupFilter.Certainty.clear)
+                    Text("Close call").tag(GroupFilter.Certainty.close)
+                }
+            } else {
+                Picker("Kind", selection: $model.filter.topic) {
+                    Text("All").tag(Topic?.none)
+                    ForEach(Topic.allCases, id: \.self) { Text($0.title).tag(Topic?.some($0)) }
                 }
             }
             Picker("Year", selection: $model.filter.year) {
@@ -56,11 +68,7 @@ struct MainToolbar: ToolbarContent {
                 Text("Oldest first").tag(GroupFilter.Order.oldest)
                 Text("Most photos").tag(GroupFilter.Order.mostPhotos)
             }
-            Button("Reset") {
-                let status = model.filter.status
-                model.filter = GroupFilter()
-                model.filter.status = status
-            }
+            Button("Reset") { model.filter.reset() }
         }
         .padding(16)
         .frame(width: 280)
@@ -69,6 +77,11 @@ struct MainToolbar: ToolbarContent {
     private var minPhotos: Binding<Int> {
         Binding(get: { model.filter.minPhotos },
                 set: { model.filter.minPhotos = min(max($0, GroupFilter.smallestGroup), 999) })
+    }
+
+    private func setting(_ key: WritableKeyPath<GroupingSettings, Bool>) -> Binding<Bool> {
+        Binding(get: { model.settings[keyPath: key] },
+                set: { model.settings[keyPath: key] = $0; model.settingsChanged() })
     }
 
     private var grouping: some View {
@@ -88,6 +101,9 @@ struct MainToolbar: ToolbarContent {
             } onEditingChanged: { editing in
                 if !editing { model.settingsChanged() }
             }
+            Divider().padding(.vertical, 4)
+            Toggle("Suggest several shots if they are clearly different", isOn: setting(\.suggestsVariety))
+            Toggle("Look for receipts and documents", isOn: setting(\.findsDocuments))
             Divider().padding(.vertical, 4)
             Button("Analyze Everything Again") {
                 showsGrouping = false

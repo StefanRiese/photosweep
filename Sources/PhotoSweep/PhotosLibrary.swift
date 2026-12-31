@@ -33,7 +33,8 @@ final class PhotosLibrary: PhotoSource, @unchecked Sendable {
                 id: asset.localIdentifier, date: date,
                 width: asset.pixelWidth, height: asset.pixelHeight,
                 isFavorite: asset.isFavorite, isEdited: asset.hasAdjustments,
-                burstID: asset.burstIdentifier, modified: asset.modificationDate))
+                burstID: asset.burstIdentifier,
+                isScreenshot: asset.mediaSubtypes.contains(.photoScreenshot), modified: asset.modificationDate))
         }
         lock.withLock { assets = found }
         return photos

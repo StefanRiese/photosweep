@@ -7,26 +7,56 @@ import Vision
 enum Analyzer {
     /// Longer side of the image that is analyzed. Large enough for the eyes in a group photo.
     static let imageSize = 1024
+    /// Enough to tell a receipt from a landscape, and much faster.
+    static let topicImageSize = 512
 
     /// Changes with macOS, because a new Vision model gives fingerprints that do not fit the old ones.
     static var version: String {
-        "2-\(VNGenerateImageFeaturePrintRequest().revision)-\(imageSize)-"
+        "3-\(VNGenerateImageFeaturePrintRequest().revision)-\(imageSize)-"
             + "\(ProcessInfo.processInfo.operatingSystemVersion.majorVersion)"
     }
 
     /// Vision blocks its thread. Swift's own threads are too few for that, they could all get stuck.
     private static let queue = DispatchQueue(label: "analyzer", qos: .userInitiated, attributes: .concurrent)
 
-    static func analyzeInBackground(_ image: CGImage) async -> Analysis? {
+    static func inBackground(_ work: @escaping @Sendable () -> Analysis?) async -> Analysis? {
         await withCheckedContinuation { continuation in
-            queue.async { continuation.resume(returning: autoreleasepool { analyze(image) }) }
+            queue.async { continuation.resume(returning: autoreleasepool(invoking: work)) }
         }
     }
 
     /// Nil if Vision could not describe the image.
     static func analyze(_ image: CGImage) -> Analysis? {
         guard let print = featurePrint(image) else { return nil }
-        return Analysis(fingerprint: values(print), quality: quality(image))
+        return Analysis(fingerprint: values(print), quality: quality(image), topic: topic(image))
+    }
+
+    /// Only looks for the topic. Nil if Vision could not classify the image.
+    static func analyzeTopic(_ image: CGImage) -> Analysis? {
+        guard let labels = labels(image) else { return nil }
+        return Analysis(fingerprint: [], topic: topic(labels))
+    }
+
+    /// Names of Vision's image classes for each topic. The first topic that fits wins.
+    static let topicLabels: [(topic: Topic, labels: [String])] = [
+        (.receipt, ["receipt"]), (.whiteboard, ["whiteboard"]), (.document, ["document", "printed_page"]),
+    ]
+    /// High, because a missed receipt matters less than a family photo among the documents.
+    private static let topicConfidence: Float = 0.7
+
+    static func topic(_ image: CGImage) -> Topic? { labels(image).flatMap(topic) }
+
+    private static func topic(_ labels: [String: Float]) -> Topic? {
+        // People who hold something up are the subject, not the paper.
+        if (labels["people"] ?? 0) > 0.5 { return nil }
+        return topicLabels.first { $0.labels.contains { (labels[$0] ?? 0) >= topicConfidence } }?.topic
+    }
+
+    static func labels(_ image: CGImage) -> [String: Float]? {
+        let request = VNClassifyImageRequest()
+        try? VNImageRequestHandler(cgImage: image).perform([request])
+        guard let results = request.results, !results.isEmpty else { return nil }
+        return Dictionary(results.map { ($0.identifier, $0.confidence) }, uniquingKeysWith: { a, _ in a })
     }
 
     static func featurePrint(_ image: CGImage) -> VNFeaturePrintObservation? {

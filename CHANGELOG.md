@@ -5,6 +5,20 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+### Added
+
+- Every sequence is a *clear case* or a *close call*. Clear ones can be checked at a glance and confirmed together.
+- Suggests up to three shots of a sequence if they are clearly different, for example another pose.
+- *Clutter*: screenshots, receipts, documents and whiteboards by month. They all start as "keep".
+  Receipts and documents are only looked for if you want, because this looks at every photo once.
+
+### Changed
+
+- Screenshots are no longer part of sequences.
+- The library is analyzed once more after this update. Your choices stay.
+
 ## [0.2.1] - 2026-12-31
 
 ### Fixed

@@ -133,7 +133,7 @@ struct GroupView: View {
             if photo.isEdited { Image(systemName: "slider.horizontal.3").help("Edited") }
             if photo.isFavorite { Image(systemName: "heart.fill").help("Favorite") }
             if model.review.isBest(photo.id) {
-                Image(systemName: "star.fill").foregroundStyle(.yellow).help("Suggested as the best shot")
+                Image(systemName: "star.fill").foregroundStyle(.yellow).help("Suggested to keep")
             }
         }
         .font(.caption)

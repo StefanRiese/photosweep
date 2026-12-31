@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 import SweepCore
@@ -46,6 +47,7 @@ final class LibraryModel {
     var settings: GroupingSettings
 
     var showsCleanup = false
+    var showsClearCases = false
     private(set) var isDeleting = false
     private var sizes: [String: Int64] = [:]
     private var askedSizes: Set<String> = []
@@ -114,19 +116,30 @@ final class LibraryModel {
 
     private func analyzeAndGroup() async {
         let candidates = Grouper.candidates(photos, maxGap: settings.maxGap)
-        let missing = candidates.map(\.id).filter { analyses[$0] == nil }
+        // Without a fingerprint only the topic was looked for so far.
+        func isMissing(_ photo: Photo) -> Bool { analyses[photo.id]?.fingerprint.isEmpty ?? true }
+        let missing = candidates.filter(isMissing).map(\.id)
         if !missing.isEmpty {
-            await analyze(missing)
+            await analyze(missing, imageSize: Analyzer.imageSize, with: Analyzer.analyze)
             await saveAnalyses()
+        }
+        if settings.findsDocuments, !Task.isCancelled {
+            let others = photos.filter { !$0.isScreenshot && analyses[$0.id] == nil }.map(\.id)
+            if !others.isEmpty {
+                await analyze(others, imageSize: Analyzer.topicImageSize, with: Analyzer.analyzeTopic)
+                await saveAnalyses()
+            }
         }
         let current = scan
         if Task.isCancelled, current?.isCancelled == false { return } // a newer run took over
-        unreadable = candidates.filter { analyses[$0.id] == nil }.count
+        unreadable = candidates.filter(isMissing).count
         regroup()
         phase = .ready
     }
 
-    private func analyze(_ ids: [String]) async {
+    private func analyze(
+        _ ids: [String], imageSize: Int, with analyzer: @escaping @Sendable (CGImage) -> Analysis?
+    ) async {
         let source = source
         var done = 0
         phase = .analyzing(done: 0, total: ids.count)
@@ -135,14 +148,14 @@ final class LibraryModel {
             func addNext() {
                 guard !Task.isCancelled, let id = waiting.next() else { return }
                 tasks.addTask(priority: .userInitiated) {
-                    guard let image = await source.image(id, maxPixels: Analyzer.imageSize, download: false)
+                    guard let image = await source.image(id, maxPixels: imageSize, download: false)
                     else { return (id, nil) }
-                    return (id, await Analyzer.analyzeInBackground(image))
+                    return (id, await Analyzer.inBackground { analyzer(image) })
                 }
             }
             for _ in 0..<4 { addNext() }
             for await (id, analysis) in tasks {
-                analyses[id] = analysis
+                if let analysis { analyses[id] = analysis }
                 done += 1
                 if !Task.isCancelled, done % 10 == 0 || done == ids.count {
                     phase = .analyzing(done: done, total: ids.count)
@@ -189,8 +202,9 @@ final class LibraryModel {
     // MARK: Groups
 
     private func regroup() {
-        let groups = Grouper.groups(photos, analyses: analyses, settings: settings)
-        review.update(groups: groups, qualities: analyses.mapValues(\.quality))
+        let sequences = Grouper.groups(photos, analyses: analyses, settings: settings)
+        let clutter = Grouper.clutter(photos, analyses: analyses, sequences: sequences)
+        review.update(groups: sequences + clutter, analyses: analyses, varietyDistance: settings.varietyDistance)
         if group == nil { show(visible.first?.id) } else { fixSelection() }
     }
 
@@ -202,7 +216,7 @@ final class LibraryModel {
         if id != groupID { zoom = Zoom() }
         groupID = id
         loadSizes()
-        select(group?.photos.first { review.isBest($0.id) }?.id)
+        select((group?.photos.first { review.isBest($0.id) } ?? group?.photos.first)?.id)
     }
 
     func moveGroup(by offset: Int) {
@@ -268,6 +282,21 @@ final class LibraryModel {
             return
         }
         finish(group.id, as: .confirmed)
+    }
+
+    /// Open stacks in the sidebar whose suggestion hardly needs a second look.
+    var clearCases: [PhotoGroup] {
+        visible.filter {
+            review.isClear($0.id) && review.state($0.id) == .open && review.count(.keep, in: $0) > 0
+        }
+    }
+
+    func confirmAll(_ ids: [String]) {
+        var changed = review
+        for id in ids { changed.setState(.confirmed, for: id) }
+        review = changed
+        showsClearCases = false
+        if !visible.contains(where: { $0.id == groupID }) { show(visible.first?.id) }
     }
 
     func skip() {
@@ -355,7 +384,7 @@ final class LibraryModel {
         }
     }
 
-    var canMerge: Bool { groupID != nil && groupID != review.groups.last?.id }
+    var canMerge: Bool { groupID.map(review.canMerge) ?? false }
 
     /// The next group in time, whatever the order of the sidebar.
     func mergeWithNext() {
