@@ -61,7 +61,7 @@ struct GroupView: View {
         ScrollViewReader { scroll in
             ScrollView(.horizontal) {
                 Group {
-                    // A lazy stack guesses its width, which confuses the scroll bar. Only long strips need one.
+                    // A lazy stack guesses its width, which makes scrolling to a photo less exact. Only long strips need one.
                     if group.photos.count > 60 {
                         LazyHStack(spacing: 8) { thumbnails }
                     } else {
@@ -70,12 +70,14 @@ struct GroupView: View {
                 }
                 .padding(.horizontal, 16)
             }
+            // If scroll bars are always shown, macOS sometimes draws a broken one here that covers the times.
+            .scrollIndicators(.never)
             .frame(height: stripWidth * 0.8 + 48)
             .onChange(of: model.focused) { _, id in
                 if let id { withAnimation(.easeOut(duration: 0.15)) { scroll.scrollTo(id) } }
             }
             .task(id: group.id) {
-                // Scrolling before the strip has its size leaves the scroll bar in a wrong state.
+                // The strip needs its size before it can scroll to a photo.
                 try? await Task.sleep(for: .milliseconds(50))
                 if !Task.isCancelled, let id = model.focused { scroll.scrollTo(id) }
             }
