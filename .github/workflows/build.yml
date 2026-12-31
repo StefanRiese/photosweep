@@ -19,7 +19,15 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - run: swift build --build-tests
+      - name: Build
+        run: |
+          mkdir -p .build/texts
+          swift build --build-tests -Xswiftc -emit-localized-strings \
+            -Xswiftc -emit-localized-strings-path -Xswiftc "$PWD/.build/texts"
+      - name: Check the translation
+        run: |
+          plutil -lint Support/*.lproj/*
+          python3 scripts/check-translation.py .build/texts
       - run: swift test --skip-build --no-parallel
         timeout-minutes: 5
 

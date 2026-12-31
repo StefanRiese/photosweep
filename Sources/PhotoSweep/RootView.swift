@@ -6,6 +6,8 @@ struct RootView: View {
     @Bindable var model: LibraryModel
     @Bindable var updater: Updater
     @State private var keyMonitor: Any?
+    @State private var window = WindowReference()
+    @AppStorage("appearance") private var appearance = Appearance.system
 
     var body: some View {
         Group {
@@ -29,6 +31,8 @@ struct RootView: View {
         .sheet(isPresented: $updater.showsWindow) {
             UpdateView(updater: updater, beforeQuit: model.saveChoices)
         }
+        .background(WindowReader(reference: window))
+        .onChange(of: appearance, initial: true) { appearance.apply() }
         .onAppear(perform: watchKeys)
         .onDisappear {
             if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
@@ -40,8 +44,10 @@ struct RootView: View {
         ContentUnavailableView {
             Label("Photo Sweep", systemImage: "photo.stack")
         } description: {
-            Text("Finds photo sequences and lets you choose which shots to keep.\n"
-                 + "Nothing is deleted until you click Finish and confirm.")
+            Text("""
+                Finds photo sequences and lets you choose which shots to keep.
+                Nothing is deleted until you click Finish and confirm.
+                """)
         } actions: {
             Button("Scan Photos Library") { model.startScan() }
                 .buttonStyle(.borderedProminent)
@@ -124,7 +130,7 @@ struct RootView: View {
     }
 
     private func handle(_ event: NSEvent) -> Bool {
-        guard model.phase == .ready, !model.asksToDeleteAll, event.window === NSApp.mainWindow, event.window?.attachedSheet == nil,
+        guard model.phase == .ready, !model.asksToDeleteAll, event.window != nil, event.window === window.window, event.window?.attachedSheet == nil,
               event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         let shift = event.modifierFlags.contains(.shift)
         switch event.keyCode {
@@ -147,4 +153,26 @@ struct RootView: View {
         }
         return true
     }
+}
+
+/// Knows the window of the photos, to tell its keys from those of the Settings window.
+final class WindowReference {
+    weak var window: NSWindow?
+}
+
+private struct WindowReader: NSViewRepresentable {
+    let reference: WindowReference
+
+    final class View: NSView {
+        var reference: WindowReference?
+        override func viewDidMoveToWindow() { reference?.window = window }
+    }
+
+    func makeNSView(context: Context) -> View {
+        let view = View()
+        view.reference = reference
+        return view
+    }
+
+    func updateNSView(_ view: View, context: Context) {}
 }

@@ -48,5 +48,5 @@ struct UpdateView: View {
         .interactiveDismissDisabled(updater.state == .downloading || updater.state == .restarting)
     }
 
-    private func title(_ text: String) -> some View { Text(text).font(.title3).bold() }
+    private func title(_ text: LocalizedStringKey) -> some View { Text(text).font(.title3).bold() }
 }

@@ -35,5 +35,6 @@ struct PhotoSweepApp: App {
                 Button("Check for Updates…") { Task { await updater.checkNow() } }
             }
         }
+        Settings { SettingsView(updater: updater) }
     }
 }

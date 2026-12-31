@@ -15,7 +15,7 @@ What is done, what comes next, and ideas that are not decided. Finished work mov
 - [ ] Put marked photos into an album instead of deleting them
 - [ ] Remember stacks that were split or merged by hand after a restart
 - [ ] Undo for the last decision
-- [ ] German translation
+- [ ] When a deleted photo is in an album, put the kept one there (optional)
 
 ## Ideas
 

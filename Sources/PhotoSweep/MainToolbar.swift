@@ -99,16 +99,19 @@ struct MainToolbar: ToolbarContent {
         .frame(width: 320)
     }
 
+    private static let shortcuts: [(key: LocalizedStringKey, action: LocalizedStringKey)] = [
+        ("← →", "Previous or next photo"), ("⇧ ← →", "Select several to compare"),
+        ("↑ ↓", "Previous or next stack"), ("Space", "Switch keep and delete"),
+        ("K", "Keep"), ("X", "Delete"), ("S", "Skip the stack"), ("↩", "Confirm the stack"),
+        ("+ −", "Zoom in and out"), ("0", "Show the whole photo"),
+    ]
+
     private var keys: some View {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-            ForEach([("← →", "Previous or next photo"), ("⇧ ← →", "Select several to compare"),
-                     ("↑ ↓", "Previous or next stack"), ("Space", "Switch keep and delete"),
-                     ("K", "Keep"), ("X", "Delete"), ("S", "Skip the stack"), ("↩", "Confirm the stack"),
-                     ("+ −", "Zoom in and out"), ("0", "Show the whole photo")],
-                    id: \.0) { key, action in
+            ForEach(Self.shortcuts.indices, id: \.self) { i in
                 GridRow {
-                    Text(key).bold()
-                    Text(action).foregroundStyle(.secondary)
+                    Text(Self.shortcuts[i].key).bold()
+                    Text(Self.shortcuts[i].action).foregroundStyle(.secondary)
                 }
             }
         }

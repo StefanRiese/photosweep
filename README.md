@@ -41,6 +41,8 @@ To build it yourself, on a Mac with Xcode:
 
 ## Use it
 
+The app is in English and German and follows the language of the Mac.
+
 macOS asks for access to Photos. It only offers full access, there is no read-only permission.
 
 To try it with generated pictures instead: `open "build/Photo Sweep.app" --args --demo`
@@ -60,6 +62,7 @@ hold Command and scroll. Photos side by side zoom and move together, and the zoo
 you go to the next photo of the stack.
 
 - **Filter:** only stacks with at least a number of photos you set, one year, sort order.
+- **Settings** (⌘,): light, dark or automatic appearance, and the daily update check.
 - **Grouping:** how long a pause may be, and how different photos of one stack may look.
 
 ## How it works
@@ -95,6 +98,7 @@ Apple Silicon Mac with macOS 15 or newer. Built with Swift, SwiftUI, PhotoKit an
 
 - `Sources/SweepCore`: grouping, suggestions and marking. No Mac dependencies, `swift test` runs on Linux too.
 - `Sources/PhotoSweep`: the app.
+- `Support/de.lproj`: the German texts. The build fails if one is missing.
 
 ### Publish a release
 

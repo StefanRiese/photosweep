@@ -45,8 +45,10 @@ struct CleanupView: View {
                         .foregroundStyle(.red)
                 }
                 HStack {
-                    Text("Photos keeps them in Recently Deleted for about 30 days.\n"
-                         + "With iCloud Photos they disappear from all your devices.")
+                    Text("""
+                        Photos keeps them in Recently Deleted for about 30 days.
+                        With iCloud Photos they disappear from all your devices.
+                        """)
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("Not Now", role: .cancel) { model.showsCleanup = false }

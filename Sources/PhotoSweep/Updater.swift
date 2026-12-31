@@ -161,10 +161,10 @@ enum UpdateError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .server(let status): "GitHub did not answer as expected (\(status)). Try again later."
-        case .place: "Move Photo Sweep to the Applications folder, open it there and try again."
-        case .damaged: "The download is damaged. Nothing was changed."
-        case .signature: "The download is not signed by Photo Sweep. Nothing was changed."
+        case .server(let status): String(localized: "GitHub did not answer as expected (\(status)). Try again later.")
+        case .place: String(localized: "Move Photo Sweep to the Applications folder, open it there and try again.")
+        case .damaged: String(localized: "The download is damaged. Nothing was changed.")
+        case .signature: String(localized: "The download is not signed by Photo Sweep. Nothing was changed.")
         }
     }
 }
