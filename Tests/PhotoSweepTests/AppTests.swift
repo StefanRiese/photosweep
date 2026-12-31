@@ -1,3 +1,4 @@
+import CoreImage
 import Foundation
 import SweepCore
 import Testing
@@ -10,10 +11,29 @@ import Vision
         let b = try #require(DemoLibrary.draw(scene: 4, shot: 0, width: 448).flatMap(Analyzer.featurePrint))
         var expected: Float = 0
         try a.computeDistance(&expected, to: b)
-        let own = try #require(Analysis(fingerprint: Analyzer.values(a), score: nil)
-            .distance(to: Analysis(fingerprint: Analyzer.values(b), score: nil)))
+        let own = try #require(Analysis(fingerprint: Analyzer.values(a))
+            .distance(to: Analysis(fingerprint: Analyzer.values(b))))
         print("Vision distance \(expected), own distance \(own), \(a.elementCount) values")
         #expect(abs(own - Double(expected)) < 0.01)
+    }
+}
+
+@Suite struct QualityMeasuringTests {
+    func blurred(_ image: CGImage) throws -> CGImage {
+        let input = CIImage(cgImage: image)
+        let output = input.clampedToExtent().applyingGaussianBlur(sigma: 4).cropped(to: input.extent)
+        return try #require(CIContext().createCGImage(output, from: input.extent))
+    }
+
+    @Test func blurredPictureIsLessSharp() throws {
+        let image = try #require(DemoLibrary.draw(scene: 1, shot: 0, width: Analyzer.imageSize))
+        let sharp = try #require(Analyzer.sharpness(image))
+        let soft = try #require(Analyzer.sharpness(blurred(image)))
+        print("Sharpness \(sharp), blurred \(soft)")
+        #expect(sharp > 2 * soft)
+        #expect(Analyzer.quality(image).faces.isEmpty)
+        // A small preview is not judged.
+        #expect(Analyzer.sharpness(try #require(DemoLibrary.draw(scene: 1, shot: 0, width: 300))) == nil)
     }
 }
 
@@ -50,6 +70,15 @@ import Vision
         #expect(model.groupID == "1-0")
         model.skip()
         #expect(model.groupID == "2-0")
+    }
+
+    @Test func showsTheSizeOfMarkedPhotos() async throws {
+        let model = try await scanned()
+        model.markAll(.delete)
+        model.confirm(evenIfNothingIsKept: true)
+        for _ in 0..<50 where model.size(of: model.photosToDelete) == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model.size(of: model.photosToDelete) == Int64(21_000_000).formatted(.byteCount(style: .file)))
+        #expect(model.size(of: []) == nil)
     }
 
     @Test func zoomStaysWithinAStack() async throws {
@@ -111,6 +140,7 @@ import Vision
         func image(_ id: String, maxPixels: Int, download: Bool) async -> CGImage? {
             await DemoLibrary().image(id, maxPixels: maxPixels, download: download)
         }
+        func fileSizes(_ ids: [String]) async -> [String: Int64] { [:] }
         func delete(_ ids: [String]) async throws -> Bool {
             let ok = try answer.get()
             if ok { deleted += ids }
@@ -226,5 +256,6 @@ struct BlindLibrary: PhotoSource {
     func requestAccess() async -> Bool { true }
     func photos() async -> [Photo] { await DemoLibrary().photos() }
     func image(_ id: String, maxPixels: Int, download: Bool) async -> CGImage? { nil }
+    func fileSizes(_ ids: [String]) async -> [String: Int64] { [:] }
     func delete(_ ids: [String]) async throws -> Bool { false }
 }

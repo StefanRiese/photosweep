@@ -48,6 +48,24 @@ final class PhotosLibrary: PhotoSource, @unchecked Sendable {
         return await request(asset, maxPixels: maxPixels, mode: .fastFormat, network: false)
     }
 
+    func fileSizes(_ ids: [String]) async -> [String: Int64] {
+        let wanted = lock.withLock { ids.compactMap { assets[$0] } }
+        return await Task.detached(priority: .utility) {
+            var sizes: [String: Int64] = [:]
+            for asset in wanted {
+                let known = PHAssetResource.assetResources(for: asset).compactMap(Self.size)
+                if !known.isEmpty { sizes[asset.localIdentifier] = known.reduce(0, +) }
+            }
+            return sizes
+        }.value
+    }
+
+    /// PhotoKit knows the size but has no official way to ask for it. If this one goes away, no size is shown.
+    private static func size(_ resource: PHAssetResource) -> Int64? {
+        guard resource.responds(to: Selector(("fileSize"))) else { return nil }
+        return (resource.value(forKey: "fileSize") as? NSNumber)?.int64Value
+    }
+
     func delete(_ ids: [String]) async throws -> Bool {
         let doomed = lock.withLock { ids.compactMap { assets[$0] } }
         guard !doomed.isEmpty else { return true }

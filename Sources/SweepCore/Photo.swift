@@ -31,12 +31,11 @@ public struct Photo: Identifiable, Hashable, Sendable {
 public struct Analysis: Sendable {
     /// Describes the content of the image. Similar images have a small distance.
     public let fingerprint: [Float]
-    /// Overall quality, higher is better. Nil if it could not be determined.
-    public let score: Double?
+    public let quality: Quality
 
-    public init(fingerprint: [Float], score: Double?) {
+    public init(fingerprint: [Float], quality: Quality = Quality()) {
         self.fingerprint = fingerprint
-        self.score = score
+        self.quality = quality
     }
 
     /// Euclidean distance. Nil if the fingerprints cannot be compared.

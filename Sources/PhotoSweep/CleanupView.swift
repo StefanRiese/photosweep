@@ -10,6 +10,9 @@ struct CleanupView: View {
         VStack(spacing: 0) {
             VStack(spacing: 4) {
                 Text("Delete \(photos.count) photos?").font(.title2).bold()
+                if let size = model.size(of: photos) {
+                    Text("This frees about \(size) once Recently Deleted is emptied.")
+                }
                 Text("Click a photo to keep it after all.")
                     .foregroundStyle(.secondary)
             }

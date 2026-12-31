@@ -7,13 +7,11 @@ What is done, what comes next, and ideas that are not decided. Finished work mov
 
 - [ ] First scan on the Mac: how long does it take, are photos missing or unreadable?
 - [ ] Do the stacks match what belongs together? Tune the defaults (30 s pause, 0.5 difference).
-- [ ] Is the suggested best shot (★) useful?
+- [ ] Is the suggested best shot (★) useful? Open eyes and faces were not tested with real photos yet.
 - [ ] First cleanup with a handful of unimportant photos, then check *Recently Deleted*.
 
 ## Todo
 
-- [ ] Better suggestions: open eyes, face quality, sharpness
-- [ ] Show how much space a cleanup frees
 - [ ] Put marked photos into an album instead of deleting them
 - [ ] Remember stacks that were split or merged by hand after a restart
 - [ ] Undo for the last decision

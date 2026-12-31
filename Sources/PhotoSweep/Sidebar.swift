@@ -23,8 +23,10 @@ struct Sidebar: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 2) {
-                Text("\(model.visible.count) of \(model.review.groups.count) stacks · "
-                     + "\(model.review.confirmedDeletions.count) photos to delete")
+                let doomed = model.photosToDelete
+                Text("\(model.visible.count) of \(model.review.groups.count) stacks")
+                Text(["\(doomed.count) photos to delete", model.size(of: doomed)]
+                    .compactMap { $0 }.joined(separator: " · "))
                 if model.unreadable > 0 {
                     Text("\(model.unreadable) photos could not be compared")
                 }

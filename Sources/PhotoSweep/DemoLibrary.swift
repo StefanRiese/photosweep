@@ -28,6 +28,10 @@ struct DemoLibrary: PhotoSource {
         return Self.draw(scene: parts[0], shot: parts[1], width: min(maxPixels, 1600))
     }
 
+    func fileSizes(_ ids: [String]) async -> [String: Int64] {
+        Dictionary(ids.map { ($0, 3_500_000) }, uniquingKeysWith: { a, _ in a })
+    }
+
     /// Only pretends: a rescan brings the pictures back.
     func delete(_ ids: [String]) async throws -> Bool { true }
 

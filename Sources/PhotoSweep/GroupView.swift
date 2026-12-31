@@ -140,6 +140,9 @@ struct GroupView: View {
                 .foregroundStyle(.green)
             Label("\(model.review.count(.delete, in: group)) delete", systemImage: "xmark.circle.fill")
                 .foregroundStyle(.red)
+            if let size = model.size(of: group.photos.filter { model.review.mark($0.id) == .delete }) {
+                Text(size).foregroundStyle(.secondary)
+            }
             Spacer()
             HStack(spacing: 6) {
                 Image(systemName: "photo").imageScale(.small)

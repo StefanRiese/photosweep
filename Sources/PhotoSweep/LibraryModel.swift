@@ -17,6 +17,7 @@ final class LibraryModel {
     private(set) var review: Review {
         didSet {
             updateVisible()
+            loadSizes()
             if review.choices != oldValue.choices { saveChoicesSoon() }
         }
     }
@@ -46,6 +47,8 @@ final class LibraryModel {
 
     var showsCleanup = false
     private(set) var isDeleting = false
+    private var sizes: [String: Int64] = [:]
+    private var askedSizes: Set<String> = []
     private(set) var cleanupError: String?
 
     private var photos: [Photo] = []
@@ -187,7 +190,7 @@ final class LibraryModel {
 
     private func regroup() {
         let groups = Grouper.groups(photos, analyses: analyses, settings: settings)
-        review.update(groups: groups, scores: analyses.compactMapValues(\.score))
+        review.update(groups: groups, qualities: analyses.mapValues(\.quality))
         if group == nil { show(visible.first?.id) } else { fixSelection() }
     }
 
@@ -198,6 +201,7 @@ final class LibraryModel {
     func show(_ id: String?) {
         if id != groupID { zoom = Zoom() }
         groupID = id
+        loadSizes()
         select(group?.photos.first { review.isBest($0.id) }?.id)
     }
 
@@ -285,6 +289,21 @@ final class LibraryModel {
     var photosToDelete: [Photo] {
         let ids = Set(review.confirmedDeletions)
         return review.groups.flatMap(\.photos).filter { ids.contains($0.id) }
+    }
+
+    /// For example "34 MB". Nil if no size is known yet.
+    func size(of photos: [Photo]) -> String? {
+        let known = photos.compactMap { sizes[$0.id] }
+        guard !known.isEmpty else { return nil }
+        return known.reduce(0, +).formatted(.byteCount(style: .file))
+    }
+
+    /// Asks for the sizes that are on screen: the current stack and everything marked to delete.
+    private func loadSizes() {
+        let ids = Set((group?.photos ?? []).map(\.id) + review.confirmedDeletions).subtracting(askedSizes)
+        guard !ids.isEmpty else { return }
+        askedSizes.formUnion(ids)
+        Task { sizes.merge(await source.fileSizes(Array(ids))) { _, new in new } }
     }
 
     func openCleanup() {

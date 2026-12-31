@@ -8,7 +8,7 @@ func photo(_ id: String, _ seconds: Double, favorite: Bool = false, edited: Bool
 
 /// One-dimensional fingerprints, so the distance is simply the difference.
 func analyses(_ values: [String: Float]) -> [String: Analysis] {
-    values.mapValues { Analysis(fingerprint: [$0], score: nil) }
+    values.mapValues { Analysis(fingerprint: [$0]) }
 }
 
 func ids(_ groups: [PhotoGroup]) -> [[String]] { groups.map { $0.photos.map(\.id) } }
@@ -62,8 +62,8 @@ func ids(_ groups: [PhotoGroup]) -> [[String]] { groups.map { $0.photos.map(\.id
     }
 
     @Test func fingerprintsOfDifferentLengthAreNotComparable() {
-        let a = Analysis(fingerprint: [0, 0], score: nil)
-        #expect(a.distance(to: Analysis(fingerprint: [3, 4], score: nil)) == 5)
-        #expect(a.distance(to: Analysis(fingerprint: [1], score: nil)) == nil)
+        let a = Analysis(fingerprint: [0, 0])
+        #expect(a.distance(to: Analysis(fingerprint: [3, 4])) == 5)
+        #expect(a.distance(to: Analysis(fingerprint: [1])) == nil)
     }
 }

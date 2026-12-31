@@ -23,7 +23,7 @@ public struct Store: Sendable {
 
     private struct Entry: Codable {
         var modified: Date?
-        var score: Double?
+        var quality: Quality
         var fingerprint: Data
     }
 
@@ -41,7 +41,7 @@ public struct Store: Sendable {
             let floats = entry.fingerprint.withUnsafeBytes { bytes in
                 (0..<bytes.count / 4).map { bytes.loadUnaligned(fromByteOffset: $0 * 4, as: Float.self) }
             }
-            result[photo.id] = Analysis(fingerprint: floats, score: entry.score)
+            result[photo.id] = Analysis(fingerprint: floats, quality: entry.quality)
         }
         return result
     }
@@ -52,7 +52,7 @@ public struct Store: Sendable {
         for photo in photos {
             guard let analysis = analyses[photo.id] else { continue }
             entries[photo.id] = Entry(
-                modified: photo.modified, score: analysis.score,
+                modified: photo.modified, quality: analysis.quality,
                 fingerprint: analysis.fingerprint.withUnsafeBytes { Data($0) })
         }
         let encoder = PropertyListEncoder()

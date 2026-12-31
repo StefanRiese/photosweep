@@ -5,12 +5,12 @@ import Vision
 
 /// Describes and rates images with Apple's Vision framework, on this Mac only.
 enum Analyzer {
-    /// Longer side of the image that is analyzed. Vision scales it down further anyway.
-    static let imageSize = 448
+    /// Longer side of the image that is analyzed. Large enough for the eyes in a group photo.
+    static let imageSize = 1024
 
     /// Changes with macOS, because a new Vision model gives fingerprints that do not fit the old ones.
     static var version: String {
-        "\(VNGenerateImageFeaturePrintRequest().revision)-\(imageSize)-"
+        "2-\(VNGenerateImageFeaturePrintRequest().revision)-\(imageSize)-"
             + "\(ProcessInfo.processInfo.operatingSystemVersion.majorVersion)"
     }
 
@@ -26,7 +26,7 @@ enum Analyzer {
     /// Nil if Vision could not describe the image.
     static func analyze(_ image: CGImage) -> Analysis? {
         guard let print = featurePrint(image) else { return nil }
-        return Analysis(fingerprint: values(print), score: score(image))
+        return Analysis(fingerprint: values(print), quality: quality(image))
     }
 
     static func featurePrint(_ image: CGImage) -> VNFeaturePrintObservation? {
@@ -43,9 +43,56 @@ enum Analyzer {
         }
     }
 
-    private static func score(_ image: CGImage) -> Double? {
+    static func quality(_ image: CGImage) -> Quality {
+        Quality(aesthetics: aesthetics(image), sharpness: sharpness(image), faces: faces(image))
+    }
+
+    private static func aesthetics(_ image: CGImage) -> Double? {
         let request = VNCalculateImageAestheticsScoresRequest()
         try? VNImageRequestHandler(cgImage: image).perform([request])
         return request.results?.first.map { Double($0.overallScore) }
+    }
+
+    static func sharpness(_ image: CGImage) -> Double? {
+        // A small preview, because the original is in iCloud, would look blurred next to the others.
+        guard max(image.width, image.height) >= imageSize * 9 / 10 else { return nil }
+        let scale = Double(imageSize) / Double(max(image.width, image.height))
+        let width = Int(Double(image.width) * scale), height = Int(Double(image.height) * scale)
+        guard width > 0, height > 0 else { return nil }
+        var gray = [UInt8](repeating: 0, count: width * height)
+        let drawn = gray.withUnsafeMutableBytes { bytes in
+            guard let context = CGContext(
+                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? Quality.sharpness(gray: gray, width: width, height: height) : nil
+    }
+
+    private static func faces(_ image: CGImage) -> [Quality.Face] {
+        let handler = VNImageRequestHandler(cgImage: image)
+        let landmarks = VNDetectFaceLandmarksRequest()
+        try? handler.perform([landmarks])
+        guard let found = landmarks.results, !found.isEmpty else { return [] }
+        // Rates exactly the faces that were found, in the same order.
+        let capture = VNDetectFaceCaptureQualityRequest()
+        capture.inputFaceObservations = found
+        try? handler.perform([capture])
+        let ratings = Dictionary(
+            (capture.results ?? []).map { ($0.uuid, $0.faceCaptureQuality) }, uniquingKeysWith: { a, _ in a })
+        let size = CGSize(width: image.width, height: image.height)
+        return found.map { face in
+            // The eyes of a very small face are only a few pixels, that says nothing.
+            let isLarge = face.boundingBox.height * size.height >= 60
+            let eyes = isLarge ? [face.landmarks?.leftEye, face.landmarks?.rightEye]
+                .compactMap { $0.flatMap { Quality.eyeOpening($0.pointsInImage(imageSize: size)) } } : []
+            return Quality.Face(
+                height: face.boundingBox.height,
+                capture: Double((ratings[face.uuid] ?? nil) ?? 0),
+                // In a half profile only one eye may be visible.
+                eyeOpening: eyes.max())
+        }
     }
 }

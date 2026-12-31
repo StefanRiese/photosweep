@@ -16,7 +16,7 @@ import Testing
             PhotoGroup(photos: (0..<count).map { photo("\(name)\($0)", start + Double($0)) })
         }
         var r = Review()
-        r.update(groups: groups, scores: [:])
+        r.update(groups: groups, qualities: [:])
         return r
     }
 
@@ -68,15 +68,15 @@ import Testing
         let store = Store(folder: folder, version: "1")
         #expect(!store.hasAnalyses)
         #expect(store.loadAnalyses(for: [a]).isEmpty)
-        try store.save(["a": Analysis(fingerprint: [0.1, -2.5], score: 0.7),
-                        "b": Analysis(fingerprint: [1], score: nil),
-                        "gone": Analysis(fingerprint: [1], score: nil)], for: [a, b])
+        try store.save(["a": Analysis(fingerprint: [0.1, -2.5], quality: Quality(aesthetics: 0.7, faces: [.init(height: 0.2, capture: 0.5)])),
+                        "b": Analysis(fingerprint: [1]),
+                        "gone": Analysis(fingerprint: [1])], for: [a, b])
         #expect(store.hasAnalyses)
         let loaded = store.loadAnalyses(for: [a, b, Photo(id: "gone", date: day)])
         #expect(loaded.count == 2)
         #expect(loaded["a"]?.fingerprint == [0.1, -2.5])
-        #expect(loaded["a"]?.score == 0.7)
-        #expect(loaded["b"]?.score == nil)
+        #expect(loaded["a"]?.quality == Quality(aesthetics: 0.7, faces: [.init(height: 0.2, capture: 0.5)]))
+        #expect(loaded["b"]?.quality == Quality())
 
         let edited = Photo(id: "a", date: day, modified: day.addingTimeInterval(1))
         #expect(store.loadAnalyses(for: [edited]).isEmpty)
@@ -87,7 +87,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: folder) }
         let groups = [PhotoGroup(photos: [photo("a", 0), photo("b", 1), photo("c", 2)])]
         var before = Review()
-        before.update(groups: groups, scores: [:])
+        before.update(groups: groups, qualities: [:])
         before.setMark(.keep, for: ["c"])
         before.setState(.confirmed, for: "a")
         let store = Store(folder: folder, version: "1")
@@ -95,7 +95,7 @@ import Testing
         try store.save(before.choices)
 
         var after = Review(choices: try #require(store.loadChoices()))
-        after.update(groups: groups, scores: [:])
+        after.update(groups: groups, qualities: [:])
         #expect(after.state("a") == .confirmed)
         #expect(after.confirmedDeletions == ["b"])
     }

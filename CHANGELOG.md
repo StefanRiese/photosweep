@@ -5,6 +5,17 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- Shows how much space the marked photos take: per stack, in the sidebar and before deleting.
+
+### Changed
+
+- Better suggestions: sharpness, open eyes and the quality of faces count, and whether everybody is in the picture.
+  The library is analyzed once more for this. Your choices stay.
+
 ## [0.1.0] - 2026-12-31
 
 First release. It was tested with generated pictures, not on a real library yet.

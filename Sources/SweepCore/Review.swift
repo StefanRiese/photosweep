@@ -11,7 +11,7 @@ public enum GroupState: String, Codable, Sendable {
 /// The groups and what the user chose. It only records choices, it does not change the library.
 public struct Review: Sendable {
     public private(set) var groups: [PhotoGroup] = []
-    private var scores: [String: Double] = [:]
+    private var qualities: [String: Quality] = [:]
     /// What is worth keeping between two starts of the app.
     public private(set) var choices: Choices
     private var suggested: [String: Mark] = [:]
@@ -36,9 +36,9 @@ public struct Review: Sendable {
     public init(choices: Choices = Choices()) { self.choices = choices }
 
     /// Shows new groups. Marks made by hand stay, and so do decisions about groups with the same photos.
-    public mutating func update(groups newGroups: [PhotoGroup], scores: [String: Double]) {
+    public mutating func update(groups newGroups: [PhotoGroup], qualities: [String: Quality]) {
         groups = newGroups
-        self.scores = scores
+        self.qualities = qualities
         groupsChanged()
     }
 
@@ -147,7 +147,7 @@ public struct Review: Sendable {
         suggested = [:]
         best = []
         for group in groups {
-            let top = Self.bestPhoto(in: group, scores: scores)
+            let top = Self.bestPhoto(in: group, qualities: qualities)
             best.insert(top.id)
             for photo in group.photos {
                 let keep = photo.id == top.id || photo.isFavorite || photo.isEdited
@@ -156,16 +156,14 @@ public struct Review: Sendable {
         }
     }
 
-    /// Favorites first, then edited photos, then the score, then the resolution. The earliest wins a tie.
-    static func bestPhoto(in group: PhotoGroup, scores: [String: Double]) -> Photo {
-        func rank(_ p: Photo) -> [Double] {
-            [p.isFavorite ? 1 : 0, p.isEdited ? 1 : 0,
-             scores[p.id] ?? -.greatestFiniteMagnitude, Double(p.width * p.height)]
+    /// Favorites first, then edited photos, then the rating, then the resolution. The earliest wins a tie.
+    static func bestPhoto(in group: PhotoGroup, qualities: [String: Quality]) -> Photo {
+        let ratings = Quality.rate(group.photos.map { qualities[$0.id] ?? Quality() })
+        let ranks = zip(group.photos, ratings).map { photo, rating in
+            [photo.isFavorite ? 1 : 0, photo.isEdited ? 1 : 0, rating, Double(photo.width * photo.height)]
         }
-        var top = group.photos[0]
-        for photo in group.photos.dropFirst() where rank(top).lexicographicallyPrecedes(rank(photo)) {
-            top = photo
-        }
-        return top
+        var top = 0
+        for i in ranks.indices where ranks[top].lexicographicallyPrecedes(ranks[i]) { top = i }
+        return group.photos[top]
     }
 }
