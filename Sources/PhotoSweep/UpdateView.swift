@@ -30,8 +30,9 @@ struct UpdateView: View {
                 Text(message)
                 Link("Open the download page", destination: Updater.page)
             }
+            UpdateSchedulePicker(updater: updater)
+                .disabled(updater.state == .downloading || updater.state == .restarting)
             HStack {
-                UpdateSchedulePicker(updater: updater)
                 Spacer()
                 Button("Close") { updater.showsWindow = false }.keyboardShortcut(.cancelAction)
                 if case .available(let release) = updater.state {
