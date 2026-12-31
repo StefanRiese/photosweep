@@ -245,6 +245,11 @@ import Vision
         #expect(throws: UpdateError.signature) { try Updater.checkSignature(of: app, requirement: identifier) }
     }
 
+    @MainActor @Test func releaseNotesAreReadable() {
+        let notes = UpdateView.formatted("\n### Added\n\n- One `thing`.\n  More.\n")
+        #expect(String(notes.characters) == "Added\n\n• One thing.\n  More.\n")
+    }
+
     @Test func hiddenDownloadPlaceIsRefused() {
         #expect(throws: UpdateError.place) {
             try Updater.checkPlace(of: URL(fileURLWithPath: "/private/var/folders/x/AppTranslocation/1/d/Photo Sweep.app"))

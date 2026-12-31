@@ -95,7 +95,13 @@ final class Updater {
             state = .restarting
             beforeQuit()
             try Self.startAfterQuit(app)
+            // macOS does not quit an app while a dialog is attached to its window.
+            showsWindow = false
+            try? await Task.sleep(for: .seconds(1))
             NSApp.terminate(nil)
+            // Something else kept it open. Everything is saved, and the new version waits for this one to end.
+            try? await Task.sleep(for: .seconds(3))
+            exit(0)
         } catch {
             state = .failed(error.localizedDescription)
         }

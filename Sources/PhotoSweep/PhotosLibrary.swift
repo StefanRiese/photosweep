@@ -62,7 +62,7 @@ final class PhotosLibrary: PhotoSource, @unchecked Sendable {
 
     /// PhotoKit knows the size but has no official way to ask for it. If this one goes away, no size is shown.
     private static func size(_ resource: PHAssetResource) -> Int64? {
-        guard resource.responds(to: Selector(("fileSize"))) else { return nil }
+        guard resource.responds(to: NSSelectorFromString("fileSize")) else { return nil }
         return (resource.value(forKey: "fileSize") as? NSNumber)?.int64Value
     }
 

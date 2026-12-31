@@ -28,6 +28,8 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             Toggle("Check for updates once a day", isOn: $updater.isAutomatic)
         }
+        // Also here, because the main window may be closed.
+        .onChange(of: appearance, initial: true) { appearance.apply() }
         .padding(24)
         .frame(width: 420)
     }

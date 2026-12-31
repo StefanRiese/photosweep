@@ -5,6 +5,14 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+### Fixed
+
+- After an update the app stayed at "Restarting…" and had to be forced to quit.
+- The light or dark appearance also applies while only the Settings window is open.
+- The news about an update are shown without formatting marks.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

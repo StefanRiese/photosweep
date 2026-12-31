@@ -17,7 +17,8 @@ struct UpdateView: View {
                 title("Version \(release.version.description) is available")
                 Text("You have version \(updater.current?.description ?? "?").").foregroundStyle(.secondary)
                 ScrollView {
-                    Text(release.notes).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(Self.formatted(release.notes))
+                        .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxHeight: 220)
             case .downloading:
@@ -46,6 +47,21 @@ struct UpdateView: View {
         .padding(20)
         .frame(width: 440)
         .interactiveDismissDisabled(updater.state == .downloading || updater.state == .restarting)
+    }
+
+    /// Headings and lists of the changelog, which SwiftUI does not show by itself.
+    static func formatted(_ notes: String) -> AttributedString {
+        let lines = notes.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: .newlines)
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return lines.reduce(into: AttributedString()) { result, line in
+            var text = line
+            let isHeading = text.hasPrefix("#")
+            if isHeading { text = String(text.drop { $0 == "#" || $0 == " " }) }
+            if text.hasPrefix("- ") { text = "• " + text.dropFirst(2) }
+            var part = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+            if isHeading { part.font = .headline }
+            result += part + AttributedString("\n")
+        }
     }
 
     private func title(_ text: LocalizedStringKey) -> some View { Text(text).font(.title3).bold() }
