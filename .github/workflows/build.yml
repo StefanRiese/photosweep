@@ -3,7 +3,7 @@ name: Build
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", LICENSE]
+    paths-ignore: ["**.md", LICENSE, "docs/**"]
   workflow_dispatch:
 
 concurrency:

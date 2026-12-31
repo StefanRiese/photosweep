@@ -14,6 +14,11 @@ A Mac app that finds photo sequences in Apple Photos and lets you pick which sho
 ![macOS 15 or newer](https://img.shields.io/badge/macOS-15%2B-blue?logo=apple)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dark.webp">
+  <img src="docs/light.webp" width="900" alt="Photo Sweep with a stack of seven similar photos, one marked to keep">
+</picture>
+
 </div>
 
 **Status: prototype.** It builds and works with generated pictures, but has not been used
