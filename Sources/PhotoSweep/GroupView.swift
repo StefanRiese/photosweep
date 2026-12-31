@@ -12,6 +12,7 @@ struct GroupView: View {
     var body: some View {
         VStack(spacing: 0) {
             preview
+            stripControls
             strip
             actions
         }
@@ -56,6 +57,31 @@ struct GroupView: View {
     }
 
     // MARK: Strip
+
+    /// For all photos of the stack at once.
+    private var stripControls: some View {
+        HStack(spacing: 8) {
+            Button { model.markAll(.keep) } label: { Label("Keep All", systemImage: "checkmark.circle") }
+                .help("Keep all photos of the stack")
+                .disabled(model.review.count(.delete, in: group) == 0)
+            Button { model.markAll(.delete) } label: { Label("Delete All", systemImage: "xmark.circle") }
+                .help("Delete all photos of the stack")
+                .disabled(model.review.count(.keep, in: group) == 0)
+            Spacer()
+            HStack(spacing: 6) {
+                Image(systemName: "photo").imageScale(.small)
+                Slider(value: $stripWidth, in: 80...320) { Text("Photo size") }
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .frame(width: 120)
+                Image(systemName: "photo").imageScale(.large)
+            }
+            .foregroundStyle(.secondary)
+            .help("Size of the photos in the strip")
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 10)
+    }
 
     private var strip: some View {
         ScrollViewReader { scroll in
@@ -162,20 +188,7 @@ struct GroupView: View {
                 Text(size).foregroundStyle(.secondary)
             }
             Spacer()
-            HStack(spacing: 6) {
-                Image(systemName: "photo").imageScale(.small)
-                Slider(value: $stripWidth, in: 80...320) { Text("Photo size") }
-                    .labelsHidden()
-                    .controlSize(.small)
-                    .frame(width: 120)
-                Image(systemName: "photo").imageScale(.large)
-            }
-            .foregroundStyle(.secondary)
-            .help("Size of the photos in the strip")
             Menu {
-                Button("Keep All") { model.markAll(.keep) }
-                Button("Delete All") { model.markAll(.delete) }
-                Divider()
                 Button("Split Before Selected Photo") { model.splitAtFocus() }
                     .disabled(model.focused == group.photos[0].id)
                 Button("Merge With Next Stack in Time") { model.mergeWithNext() }

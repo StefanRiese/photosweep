@@ -149,8 +149,8 @@ struct RootView: View {
         case 49: model.toggleSelection()
         default:
             switch event.charactersIgnoringModifiers?.lowercased() {
-            case "k": model.markSelection(.keep)
-            case "x": model.markSelection(.delete)
+            case "k": if shift { model.markAll(.keep) } else { model.markSelection(.keep) }
+            case "x": if shift { model.markAll(.delete) } else { model.markSelection(.delete) }
             case "s": model.skip()
             case "+", "=": model.zoom.multiply(by: 1.5)
             case "-": model.zoom.multiply(by: 1 / 1.5)

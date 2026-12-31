@@ -170,6 +170,20 @@ import Vision
         #expect(model.groupID == model.visible.first?.id)
     }
 
+    @Test func markAllOnlyChangesTheOpenStack() async throws {
+        let model = try await scanned()
+        let open = try #require(model.group)
+        let others = model.visible.filter { $0.id != open.id }
+        let before = others.map { model.review.count(.delete, in: $0) }
+        model.markAll(.delete)
+        #expect(model.review.count(.keep, in: open) == 0)
+        #expect(others.map { model.review.count(.delete, in: $0) } == before)
+        model.markAll(.keep)
+        #expect(model.review.count(.delete, in: open) == 0)
+        #expect(others.map { model.review.count(.delete, in: $0) } == before)
+        #expect(model.photosToDelete.isEmpty)
+    }
+
     @Test func screenshotsAreTheirOwnCategory() async throws {
         let model = try await scanned()
         model.filter.category = .clutter

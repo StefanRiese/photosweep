@@ -66,6 +66,7 @@ To try it with generated pictures instead: `open "build/Photo Sweep.app" --args 
 | ↑ ↓ | previous or next stack |
 | Space | switch between keep and delete |
 | K, X | keep, delete |
+| Shift K, Shift X | keep all, delete all photos of the stack |
 | S | skip the stack |
 | Return | confirm the stack |
 | + − 0 | zoom in, zoom out, whole photo |

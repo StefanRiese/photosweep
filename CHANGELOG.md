@@ -5,6 +5,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-31
+
+### Added
+
+- Buttons to keep or delete all photos of a stack, also with Shift K and Shift X. Nothing is deleted before *Finish*.
+
 ### Fixed
 
 - The list of stacks scrolls along when the next stack is selected with the arrow keys or by confirming.
