@@ -102,7 +102,10 @@ struct MainToolbar: ToolbarContent {
                 if !editing { model.settingsChanged() }
             }
             Divider().padding(.vertical, 4)
-            Toggle("Suggest several shots if they are clearly different", isOn: setting(\.suggestsVariety))
+            Toggle(isOn: setting(\.suggestsVariety)) {
+                Text("Suggest several shots if they are clearly different")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Toggle("Look for receipts and documents", isOn: setting(\.findsDocuments))
             Divider().padding(.vertical, 4)
             Button("Analyze Everything Again") {

@@ -22,7 +22,7 @@ import Vision
 @Suite struct TopicTests {
     @Test func visionKnowsTheLabels() throws {
         let known = Set(try VNClassifyImageRequest().supportedIdentifiers())
-        for label in Analyzer.topicLabels.flatMap(\.labels) + ["people"] {
+        for label in Analyzer.topicLabels {
             #expect(known.contains(label), "\(label) is unknown")
         }
     }
@@ -53,8 +53,8 @@ import Vision
             let top = (Analyzer.labels(image) ?? [:]).sorted { $0.value > $1.value }.prefix(6)
             print("Topic of \(name): \(String(describing: Analyzer.topic(image))), \(top.map { "\($0.key) \($0.value)" })")
         }
-        #expect(Analyzer.topic(letter) != nil)
-        #expect(Analyzer.topic(receipt) != nil)
+        #expect(Analyzer.topic(letter) == .document)
+        #expect(Analyzer.topic(receipt) == .receipt)
         for scene in 0..<8 {
             let landscape = try #require(DemoLibrary.draw(scene: scene, shot: 0, width: Analyzer.topicImageSize))
             #expect(Analyzer.topic(landscape) == nil)

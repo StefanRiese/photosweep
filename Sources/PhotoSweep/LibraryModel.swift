@@ -120,13 +120,13 @@ final class LibraryModel {
         func isMissing(_ photo: Photo) -> Bool { analyses[photo.id]?.fingerprint.isEmpty ?? true }
         let missing = candidates.filter(isMissing).map(\.id)
         if !missing.isEmpty {
-            await analyze(missing, imageSize: Analyzer.imageSize, with: Analyzer.analyze)
+            await analyze(missing, imageSize: Analyzer.imageSize, with: { Analyzer.analyze($0) })
             await saveAnalyses()
         }
         if settings.findsDocuments, !Task.isCancelled {
             let others = photos.filter { !$0.isScreenshot && analyses[$0.id] == nil }.map(\.id)
             if !others.isEmpty {
-                await analyze(others, imageSize: Analyzer.topicImageSize, with: Analyzer.analyzeTopic)
+                await analyze(others, imageSize: Analyzer.topicImageSize, with: { Analyzer.analyzeTopic($0) })
                 await saveAnalyses()
             }
         }

@@ -71,9 +71,16 @@ struct GroupView: View {
                 .padding(.horizontal, 16)
             }
             .frame(height: stripWidth * 0.8 + 48)
-            .onChange(of: model.focused, initial: true) { _, id in
+            .onChange(of: model.focused) { _, id in
                 if let id { withAnimation(.easeOut(duration: 0.15)) { scroll.scrollTo(id) } }
             }
+            .task(id: group.id) {
+                // Scrolling before the strip has its size leaves the scroll bar in a wrong state.
+                try? await Task.sleep(for: .milliseconds(50))
+                if !Task.isCancelled, let id = model.focused { scroll.scrollTo(id) }
+            }
+            // A new stack starts with a new scroll view, not with the position of the last one.
+            .id(group.id)
         }
     }
 

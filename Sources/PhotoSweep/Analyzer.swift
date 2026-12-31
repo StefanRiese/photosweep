@@ -37,19 +37,20 @@ enum Analyzer {
         return Analysis(fingerprint: [], topic: topic(labels))
     }
 
-    /// Names of Vision's image classes for each topic. The first topic that fits wins.
-    static let topicLabels: [(topic: Topic, labels: [String])] = [
-        (.receipt, ["receipt"]), (.whiteboard, ["whiteboard"]), (.document, ["document", "printed_page"]),
-    ]
-    /// High, because a missed receipt matters less than a family photo among the documents.
-    private static let topicConfidence: Float = 0.7
+    /// Names of Vision's image classes that are used here.
+    static let topicLabels = ["receipt", "whiteboard", "document", "printed_page", "people"]
 
     static func topic(_ image: CGImage) -> Topic? { labels(image).flatMap(topic) }
 
     private static func topic(_ labels: [String: Float]) -> Topic? {
+        func confidence(_ label: String) -> Float { labels[label] ?? 0 }
         // People who hold something up are the subject, not the paper.
-        if (labels["people"] ?? 0) > 0.5 { return nil }
-        return topicLabels.first { $0.labels.contains { (labels[$0] ?? 0) >= topicConfidence } }?.topic
+        if confidence("people") > 0.5 { return nil }
+        let isPaper = max(confidence("document"), confidence("printed_page")) >= 0.4
+        // Vision sees a receipt as a document first, and is rarely sure about the rest.
+        if confidence("receipt") >= 0.3 || isPaper && confidence("receipt") >= 0.1 { return .receipt }
+        if confidence("whiteboard") >= 0.4 { return .whiteboard }
+        return isPaper ? .document : nil
     }
 
     static func labels(_ image: CGImage) -> [String: Float]? {
