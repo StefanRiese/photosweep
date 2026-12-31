@@ -19,6 +19,13 @@ A Mac app that finds photo sequences in Apple Photos and lets you pick which sho
   <img src="docs/light.webp" width="900" alt="Photo Sweep with a stack of seven similar photos, one marked to keep">
 </picture>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/clear-dark.webp">
+  <img src="docs/clear-light.webp" width="700" alt="The window for clear stacks, with one photo to keep in each row and a button to confirm all of them">
+</picture>
+
+Clear stacks are confirmed together after a quick look.
+
 </div>
 
 **Status: prototype.** It builds and works with generated pictures, but has not been used
