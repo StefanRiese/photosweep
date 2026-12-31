@@ -13,6 +13,11 @@ final class Updater {
         case failed(String)
     }
 
+    /// When to look for updates without being asked.
+    enum Schedule: String, CaseIterable {
+        case launch, daily, never
+    }
+
     /// Only updates with this signature are installed: made with the certificate in Support/signing-cert.pem.
     nonisolated static let requirement =
         #"identifier "io.github.stefanriese.photosweep" and certificate leaf = H"7a86d01a76882719e494ffe13f2c8065c3f2e6f1""#
@@ -24,27 +29,42 @@ final class Updater {
     /// Stays set when the window with the news is closed, for the button in the toolbar.
     private(set) var release: Release?
     var showsWindow = false
-    var isAutomatic: Bool {
-        didSet { defaults.set(!isAutomatic, forKey: "noUpdateCheck") }
+    var schedule: Schedule {
+        didSet { defaults.set(schedule.rawValue, forKey: "updateCheck") }
     }
+    /// The window can be opened several times, but the app is only launched once.
+    private var isLaunching = true
 
     let current = Version(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        isAutomatic = !defaults.bool(forKey: "noUpdateCheck")
+        // Up to 0.4.0 the check could only be switched off.
+        schedule = defaults.string(forKey: "updateCheck").flatMap(Schedule.init)
+            ?? (defaults.bool(forKey: "noUpdateCheck") ? .never : .daily)
     }
 
     // MARK: Checking
 
-    /// At most once a day. Says nothing unless there is an update.
+    /// Says nothing unless there is an update.
     func checkInBackground() async {
-        let last = defaults.object(forKey: "lastUpdateCheck") as? Date ?? .distantPast
-        guard isAutomatic, state == .idle, abs(last.timeIntervalSinceNow) > 24 * 3600 else { return }
+        let isDue = isCheckDue()
+        isLaunching = false
+        guard isDue, state == .idle else { return }
         await check()
         if case .available = state { return }
         state = .idle
+    }
+
+    func isCheckDue(now: Date = Date()) -> Bool {
+        switch schedule {
+        case .launch: return isLaunching
+        case .daily:
+            let last = defaults.object(forKey: "lastUpdateCheck") as? Date ?? .distantPast
+            return abs(last.timeIntervalSince(now)) > 24 * 3600
+        case .never: return false
+        }
     }
 
     func checkNow() async {

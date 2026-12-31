@@ -14,6 +14,19 @@ enum Appearance: String, CaseIterable {
     }
 }
 
+struct UpdateSchedulePicker: View {
+    @Bindable var updater: Updater
+
+    var body: some View {
+        Picker("Check for updates", selection: $updater.schedule) {
+            Text("At every launch").tag(Updater.Schedule.launch)
+            Text("Once a day").tag(Updater.Schedule.daily)
+            Text("Never").tag(Updater.Schedule.never)
+        }
+        .fixedSize()
+    }
+}
+
 struct SettingsView: View {
     @Bindable var updater: Updater
     @AppStorage("appearance") private var appearance = Appearance.system
@@ -26,7 +39,7 @@ struct SettingsView: View {
                 Text("Dark").tag(Appearance.dark)
             }
             .pickerStyle(.segmented)
-            Toggle("Check for updates once a day", isOn: $updater.isAutomatic)
+            UpdateSchedulePicker(updater: updater)
         }
         // Also here, because the main window may be closed.
         .onChange(of: appearance, initial: true) { appearance.apply() }

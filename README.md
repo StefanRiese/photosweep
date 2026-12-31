@@ -42,7 +42,7 @@ the same scene, of which you only need a few.
 3. Go to System Settings › Privacy & Security, scroll down and click *Open Anyway*.
 
 The app looks for a new version once a day and installs it when you click *Install and Restart*.
-You can also use *Check for Updates…* in the app menu, or switch the daily check off there.
+You can also use *Check for Updates…* in the app menu, or choose in the settings whether the app looks at every launch, once a day or never.
 
 To build it yourself, on a Mac with Xcode:
 
@@ -77,7 +77,7 @@ you go to the next photo of the stack.
 - **Clutter:** screenshots, receipts, documents and whiteboards by month. Nothing is suggested for
   deletion here, you decide.
 - **Filter:** only stacks with at least a number of photos you set, one year, sort order.
-- **Settings** (⌘,): light, dark or automatic appearance, and the daily update check.
+- **Settings** (⌘,): light, dark or automatic appearance, and when to check for updates.
 - **Grouping:** how long a pause may be, and how different photos of one stack may look.
 
 ## How it works

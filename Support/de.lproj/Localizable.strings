@@ -101,7 +101,6 @@
 "Restarting…" = "Neustart …";
 "The update did not work" = "Das Update hat nicht geklappt";
 "Open the download page" = "Download-Seite öffnen";
-"Check once a day" = "Einmal täglich suchen";
 "Close" = "Schließen";
 "Install and Restart" = "Installieren und neu starten";
 "Zoom out (−)" = "Verkleinern (−)";
@@ -114,7 +113,6 @@
 "Automatic" = "Automatisch";
 "Light" = "Hell";
 "Dark" = "Dunkel";
-"Check for updates once a day" = "Einmal täglich nach Updates suchen";
 "GitHub did not answer as expected (%lld). Try again later." = "GitHub hat nicht wie erwartet geantwortet (%lld). Versuche es später erneut.";
 "Move Photo Sweep to the Applications folder, open it there and try again." = "Bewege Photo Sweep in den Ordner „Programme“, öffne es dort und versuche es erneut.";
 "The download is damaged. Nothing was changed." = "Der Download ist beschädigt. Es wurde nichts geändert.";
@@ -140,3 +138,7 @@
 "Documents" = "Dokumente";
 "Whiteboards" = "Whiteboards";
 "Other practical pictures" = "Sonstige Merkbilder";
+"Check for updates" = "Nach Updates suchen";
+"At every launch" = "Bei jedem Start";
+"Once a day" = "Einmal täglich";
+"Never" = "Nie";

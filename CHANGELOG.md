@@ -5,6 +5,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Choose when to check for updates: at every launch, once a day (as before) or never.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added

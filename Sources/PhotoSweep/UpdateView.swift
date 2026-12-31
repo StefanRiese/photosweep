@@ -31,7 +31,7 @@ struct UpdateView: View {
                 Link("Open the download page", destination: Updater.page)
             }
             HStack {
-                Toggle("Check once a day", isOn: $updater.isAutomatic)
+                UpdateSchedulePicker(updater: updater)
                 Spacer()
                 Button("Close") { updater.showsWindow = false }.keyboardShortcut(.cancelAction)
                 if case .available(let release) = updater.state {

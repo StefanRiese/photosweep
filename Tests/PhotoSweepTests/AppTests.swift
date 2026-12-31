@@ -282,6 +282,43 @@ import Vision
     }
 }
 
+@MainActor @Suite struct UpdateScheduleTests {
+    /// Settings of their own, so that nothing on this Mac is changed.
+    let defaults: UserDefaults = {
+        let name = "photosweep-tests-\(UUID().uuidString)"
+        return UserDefaults(suiteName: name)!
+    }()
+
+    @Test func dailyIsTheDefaultAndRespectsTheLastCheck() {
+        let updater = Updater(defaults: defaults)
+        #expect(updater.schedule == .daily)
+        #expect(updater.isCheckDue())
+        defaults.set(Date(), forKey: "lastUpdateCheck")
+        #expect(!updater.isCheckDue())
+        #expect(updater.isCheckDue(now: Date().addingTimeInterval(25 * 3600)))
+    }
+
+    @Test func everyLaunchIgnoresTheLastCheck() {
+        defaults.set(Date(), forKey: "lastUpdateCheck")
+        Updater(defaults: defaults).schedule = .launch
+        let next = Updater(defaults: defaults)
+        #expect(next.schedule == .launch)
+        #expect(next.isCheckDue())
+    }
+
+    @Test func neverStaysNever() async {
+        defaults.set(true, forKey: "noUpdateCheck") // switched off in an older version
+        let updater = Updater(defaults: defaults)
+        #expect(updater.schedule == .never)
+        #expect(!updater.isCheckDue())
+        await updater.checkInBackground()
+        #expect(updater.state == .idle)
+        // Only the launch itself counts, not opening the window again.
+        updater.schedule = .launch
+        #expect(!updater.isCheckDue())
+    }
+}
+
 @Suite struct UpdaterTests {
     let folder = FileManager.default.temporaryDirectory.appending(path: "photosweep-\(UUID().uuidString)")
     let identifier = #"identifier "io.github.stefanriese.photosweep""#
