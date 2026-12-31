@@ -48,6 +48,7 @@ struct ClearCasesView: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Confirm \(chosen.count) Stacks") { model.confirmAll(chosen.map(\.id)) }
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
                     .disabled(chosen.isEmpty)
             }
             .padding(20)
