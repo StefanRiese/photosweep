@@ -43,7 +43,8 @@ struct Sidebar: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 2) {
                 Text(group.photos[0].date, format: .dateTime.day().month().year())
-                Text("\(group.photos.count) photos").font(.caption).foregroundStyle(.secondary)
+                Text("\(group.photos[0].date, format: .dateTime.hour().minute()) · \(group.photos.count) photos")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             switch model.review.state(group.id) {

@@ -64,7 +64,7 @@ struct GroupView: View {
                 }
                 .padding(.horizontal, 16)
             }
-            .frame(height: 136)
+            .frame(height: 152)
             .onChange(of: model.focused, initial: true) { _, id in
                 if let id { withAnimation(.easeOut(duration: 0.15)) { scroll.scrollTo(id) } }
             }

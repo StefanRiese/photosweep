@@ -1,38 +1,70 @@
-# Photo Sweep
+# <img src="Support/AppIcon.svg" width="48" alt=""> Photo Sweep
 
 A Mac app that finds photo sequences in Apple Photos and lets you pick which shots to keep.
 
-**Status: planning. There is no app to download yet.**
+**Status: prototype.** It builds and works with generated pictures, but has not been used
+on a real library yet. Start with a few unimportant photos.
 
 Photos already finds identical copies. Photo Sweep is for the other case: ten shots of
 the same scene, of which you only need a few.
 
-## How it will work
+## Try it
+
+On a Mac with Xcode:
+
+    git clone https://github.com/StefanRiese/photosweep.git
+    cd photosweep
+    scripts/build-app.sh
+    open "build/Photo Sweep.app"
+
+macOS asks for access to Photos. It only offers full access, there is no read-only permission.
+
+To try it with generated pictures instead: `open "build/Photo Sweep.app" --args --demo`
+
+| Key | |
+|---|---|
+| ← → | previous or next photo, with Shift to select several |
+| ↑ ↓ | previous or next stack |
+| Space | switch between keep and delete |
+| K, X | keep, delete |
+| S | skip the stack |
+| Return | confirm the stack |
+
+Select several photos to compare up to four side by side.
+
+- **Filter:** only stacks with at least a number of photos you set, one year, sort order.
+- **Grouping:** how long a pause may be, and how different photos of one stack may look.
+
+## How it works
 
 1. **Scan** the Photos library. Everything stays on the Mac.
-2. **Group** photos that were taken close together and show the same scene.
-3. **Choose** in a strip which ones to keep and which to delete. Any number per group,
+2. **Group** photos that were taken close together and show the same scene into stacks.
+3. **Choose** in a strip which ones to keep and which to delete. Any number per stack,
    all or none included. The app marks the shot it thinks is best.
-4. **Clean up** in one go, after an overview of everything marked.
+4. **Finish** whenever you like: an overview shows everything marked in confirmed stacks,
+   then it is deleted in one go.
 
-## What will protect your photos
+The analysis and your choices are saved. You can quit, continue another day, and only new
+or changed photos are analyzed. They are in `~/Library/Application Support/Photo Sweep`.
 
-- Nothing is deleted without your review.
-- Confirming a group only saves the choice. It can be changed until the final cleanup.
+## What protects your photos
+
+- Nothing is deleted before you click *Finish* and confirm the overview.
+- Confirming a stack only saves the choice. It can be changed until then.
 - Favorites and edited photos start as "keep".
-- Deleting goes through Photos: macOS asks first, and the photos stay in
+- Deleting goes through Photos: macOS asks again, and the photos stay in
   *Recently Deleted* for about 30 days.
 - The library files are never touched directly, only through Apple's PhotoKit.
 
 With iCloud Photos, a deleted photo disappears from all your devices.
 
-## Roadmap
-
-- [ ] **Prototype, read-only:** scan, groups and the strip, no delete function
-- [ ] **Ranking:** sharpness, faces, open eyes; saved choices and fast rescans
-- [ ] **Cleanup:** move to an album, then delete
-- [ ] **Extras:** exact duplicates, similar videos, screenshots, blurry photos
+What comes next is in the [plan](PLAN.md).
 
 ## Requirements
 
-Apple Silicon Mac with the latest macOS. Built with Swift, SwiftUI, PhotoKit and Vision.
+Apple Silicon Mac with macOS 15 or newer. Built with Swift, SwiftUI, PhotoKit and Vision.
+
+## Development
+
+- `Sources/SweepCore`: grouping, suggestions and marking. No Mac dependencies, `swift test` runs on Linux too.
+- `Sources/PhotoSweep`: the app.

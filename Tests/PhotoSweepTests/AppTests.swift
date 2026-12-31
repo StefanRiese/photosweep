@@ -84,6 +84,15 @@ import Vision
 }
 
 @MainActor @Suite struct CleanupTests {
+    @Test func rescuingAPhotoLeavesTheOthersMarked() async throws {
+        let model = try await ModelTests().scanned()
+        model.markAll(.delete)
+        model.confirm(evenIfNothingIsKept: true)
+        model.rescue("0-2")
+        #expect(model.review.state("0-0") == .confirmed)
+        #expect(model.photosToDelete.map(\.id) == ["0-0", "0-1", "0-3", "0-4", "0-5"])
+    }
+
     /// Records what would be deleted.
     final class Recorder: PhotoSource, @unchecked Sendable {
         var deleted: [String] = []

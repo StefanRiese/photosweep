@@ -289,6 +289,15 @@ final class LibraryModel {
         showsCleanup = true
     }
 
+    /// Keeps a photo of the overview after all. Its stack stays confirmed.
+    func rescue(_ id: String) {
+        guard let group = review.groups.first(where: { $0.photos.contains { $0.id == id } }) else { return }
+        var changed = review
+        changed.setMark(.keep, for: [id])
+        changed.setState(.confirmed, for: group.id)
+        review = changed
+    }
+
     /// Deletes exactly the photos that the overview showed.
     func cleanUp(_ shown: [Photo]) async {
         guard !isDeleting, !shown.isEmpty else { return }

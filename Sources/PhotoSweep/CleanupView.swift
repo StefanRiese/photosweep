@@ -10,14 +10,14 @@ struct CleanupView: View {
         VStack(spacing: 0) {
             VStack(spacing: 4) {
                 Text("Delete \(photos.count) photos?").font(.title2).bold()
-                Text("Click a photo to keep it after all. Its stack then goes back to To Review.")
+                Text("Click a photo to keep it after all.")
                     .foregroundStyle(.secondary)
             }
             .padding(20)
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 8) {
                     ForEach(photos) { photo in
-                        Button { model.toggle(photo.id) } label: {
+                        Button { model.rescue(photo.id) } label: {
                             PhotoImage(source: model.source, id: photo.id, sizes: [300], fill: true)
                                 .frame(height: 96)
                                 .overlay(alignment: .topTrailing) {
