@@ -271,8 +271,9 @@ final class LibraryModel {
         markSelection(review.mark(focused) == .keep ? .delete : .keep)
     }
 
-    func markAll(_ mark: Mark) {
-        if let group { review.setMark(mark, for: group.photos.map(\.id)) }
+    /// Keeps or deletes the whole stack. That settles it, so it is confirmed without asking again.
+    func confirmAll(as mark: Mark) {
+        if let group { finish(group.id, as: .confirmed, marking: mark) }
     }
 
     func confirm(evenIfNothingIsKept: Bool = false) {
@@ -304,10 +305,15 @@ final class LibraryModel {
     }
 
     /// Moves on to the next open group in the sidebar, starting over at the top.
-    private func finish(_ id: String, as state: GroupState) {
+    private func finish(_ id: String, as state: GroupState, marking mark: Mark? = nil) {
         let order = visible.map(\.id)
         let start = order.firstIndex(of: id).map { $0 + 1 } ?? 0
-        review.setState(state, for: id)
+        var changed = review
+        if let mark, let group = changed.groups.first(where: { $0.id == id }) {
+            changed.setMark(mark, for: group.photos.map(\.id))
+        }
+        changed.setState(state, for: id)
+        review = changed
         let next = (order[start...] + order[..<start]).first { review.state($0) == .open && $0 != id }
         if let next { show(next) } else if !visible.contains(where: { $0.id == id }) { show(nil) }
     }

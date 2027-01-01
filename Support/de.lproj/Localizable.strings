@@ -144,5 +144,5 @@
 "Never" = "Nie";
 "⇧ K" = "⇧ K";
 "⇧ X" = "⇧ X";
-"Keep all photos of the stack" = "Alle Fotos des Stapels behalten";
-"Delete all photos of the stack" = "Alle Fotos des Stapels löschen";
+"Keep all photos and confirm the stack" = "Alle Fotos behalten und Stapel bestätigen";
+"Mark all photos to delete and confirm the stack" = "Alle Fotos zum Löschen markieren und Stapel bestätigen";

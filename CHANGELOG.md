@@ -5,6 +5,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- *Keep All* and *Delete All* also confirm the stack and move on to the next one. As before, nothing is deleted before *Finish*.
+
 ## [0.4.3] - 2027-01-01
 
 ### Fixed

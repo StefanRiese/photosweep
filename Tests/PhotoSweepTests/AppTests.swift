@@ -134,10 +134,12 @@ import Vision
     @Test func reviewingAGroup() async throws {
         let model = try await scanned()
         model.select("0-0")
+        model.extendSelection(to: "0-5")
+        model.markSelection(.delete)
+        model.select("0-0")
         model.moveFocus(by: 1, extend: false)
         model.moveFocus(by: 1, extend: true)
         #expect(model.selection == ["0-1", "0-2"])
-        model.markAll(.delete)
         model.confirm()
         #expect(model.asksToDeleteAll)
         #expect(model.review.confirmedDeletions.isEmpty)
@@ -151,8 +153,7 @@ import Vision
 
     @Test func showsTheSizeOfMarkedPhotos() async throws {
         let model = try await scanned()
-        model.markAll(.delete)
-        model.confirm(evenIfNothingIsKept: true)
+        model.confirmAll(as: .delete)
         for _ in 0..<50 where model.size(of: model.photosToDelete) == nil { try await Task.sleep(for: .milliseconds(20)) }
         #expect(model.size(of: model.photosToDelete) == Int64(21_000_000).formatted(.byteCount(style: .file)))
         #expect(model.size(of: []) == nil)
@@ -170,17 +171,25 @@ import Vision
         #expect(model.groupID == model.visible.first?.id)
     }
 
-    @Test func markAllOnlyChangesTheOpenStack() async throws {
+    @Test func keepAllAndDeleteAllConfirmOnlyTheOpenStack() async throws {
         let model = try await scanned()
-        let open = try #require(model.group)
-        let others = model.visible.filter { $0.id != open.id }
+        let others = model.visible.dropFirst(2)
         let before = others.map { model.review.count(.delete, in: $0) }
-        model.markAll(.delete)
-        #expect(model.review.count(.keep, in: open) == 0)
+        model.confirmAll(as: .delete)
+        #expect(!model.asksToDeleteAll)
+        #expect(model.review.state("0-0") == .confirmed)
+        #expect(model.photosToDelete.map(\.id) == ["0-0", "0-1", "0-2", "0-3", "0-4", "0-5"])
+        #expect(model.groupID == "1-0")
+        model.confirmAll(as: .keep)
+        #expect(model.review.state("1-0") == .confirmed)
+        #expect(model.photosToDelete.count == 6)
+        #expect(model.groupID == "2-0")
+        #expect(others.allSatisfy { model.review.state($0.id) == .open })
         #expect(others.map { model.review.count(.delete, in: $0) } == before)
-        model.markAll(.keep)
-        #expect(model.review.count(.delete, in: open) == 0)
-        #expect(others.map { model.review.count(.delete, in: $0) } == before)
+        // A confirmed stack can still be changed.
+        model.show("0-0")
+        model.confirmAll(as: .keep)
+        #expect(model.review.state("0-0") == .confirmed)
         #expect(model.photosToDelete.isEmpty)
     }
 
@@ -236,8 +245,7 @@ import Vision
 @MainActor @Suite struct CleanupTests {
     @Test func rescuingAPhotoLeavesTheOthersMarked() async throws {
         let model = try await ModelTests().scanned()
-        model.markAll(.delete)
-        model.confirm(evenIfNothingIsKept: true)
+        model.confirmAll(as: .delete)
         model.rescue("0-2")
         #expect(model.review.state("0-0") == .confirmed)
         #expect(model.photosToDelete.map(\.id) == ["0-0", "0-1", "0-3", "0-4", "0-5"])
@@ -266,11 +274,14 @@ import Vision
         let store = Store(folder: folder, version: Analyzer.version)
         let library = Recorder()
         let before = try await ModelTests().scanned(library, store: store)
-        before.markAll(.keep)
+        before.confirmAll(as: .keep)
+        before.show("0-0")
         before.select("0-3")
         before.markSelection(.delete)
         before.confirm()
-        before.markAll(.delete) // stack 1 is marked, but not confirmed
+        before.select("1-0")
+        before.extendSelection(to: "1-2")
+        before.markSelection(.delete) // stack 1 is marked, but not confirmed
         before.saveChoices()
         #expect(library.deleted.isEmpty)
 

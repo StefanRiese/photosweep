@@ -140,6 +140,8 @@ struct RootView: View {
         guard model.phase == .ready, !model.asksToDeleteAll, event.window != nil, event.window === window.window, event.window?.attachedSheet == nil,
               event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         let shift = event.modifierFlags.contains(.shift)
+        /// Holding the key down must not run through several stacks.
+        func confirmAll(as mark: Mark) { if !event.isARepeat { model.confirmAll(as: mark) } }
         switch event.keyCode {
         case 123: model.moveFocus(by: -1, extend: shift)
         case 124: model.moveFocus(by: 1, extend: shift)
@@ -149,8 +151,8 @@ struct RootView: View {
         case 49: model.toggleSelection()
         default:
             switch event.charactersIgnoringModifiers?.lowercased() {
-            case "k": if shift { model.markAll(.keep) } else { model.markSelection(.keep) }
-            case "x": if shift { model.markAll(.delete) } else { model.markSelection(.delete) }
+            case "k": if shift { confirmAll(as: .keep) } else { model.markSelection(.keep) }
+            case "x": if shift { confirmAll(as: .delete) } else { model.markSelection(.delete) }
             case "s": model.skip()
             case "+", "=": model.zoom.multiply(by: 1.5)
             case "-": model.zoom.multiply(by: 1 / 1.5)

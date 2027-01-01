@@ -122,7 +122,7 @@ struct MainToolbar: ToolbarContent {
         ("← →", "Previous or next photo"), ("⇧ ← →", "Select several to compare"),
         ("↑ ↓", "Previous or next stack"), ("Space", "Switch keep and delete"),
         ("K", "Keep"), ("X", "Delete"),
-        ("⇧ K", "Keep all photos of the stack"), ("⇧ X", "Delete all photos of the stack"),
+        ("⇧ K", "Keep all photos and confirm the stack"), ("⇧ X", "Mark all photos to delete and confirm the stack"),
         ("S", "Skip the stack"), ("↩", "Confirm the stack"),
         ("+ −", "Zoom in and out"), ("0", "Show the whole photo"),
     ]

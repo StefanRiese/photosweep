@@ -61,12 +61,10 @@ struct GroupView: View {
     /// For all photos of the stack at once.
     private var stripControls: some View {
         HStack(spacing: 8) {
-            Button { model.markAll(.keep) } label: { Label("Keep All", systemImage: "checkmark.circle") }
-                .help("Keep all photos of the stack")
-                .disabled(model.review.count(.delete, in: group) == 0)
-            Button { model.markAll(.delete) } label: { Label("Delete All", systemImage: "xmark.circle") }
-                .help("Delete all photos of the stack")
-                .disabled(model.review.count(.keep, in: group) == 0)
+            Button { model.confirmAll(as: .keep) } label: { Label("Keep All", systemImage: "checkmark.circle") }
+                .help("Keep all photos and confirm the stack")
+            Button { model.confirmAll(as: .delete) } label: { Label("Delete All", systemImage: "xmark.circle") }
+                .help("Mark all photos to delete and confirm the stack")
             Spacer()
             HStack(spacing: 6) {
                 Image(systemName: "photo").imageScale(.small)
