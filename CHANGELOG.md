@@ -5,6 +5,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.3] - 2027-01-01
+
 ### Fixed
 
 - In a small window the list of stacks no longer shows through behind the button below it.
