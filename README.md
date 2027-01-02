@@ -39,8 +39,14 @@ Import only what is new, or better than what you have.
 **Status: early version.** Cleaning up works on a real library. The import is new and was only
 tested with generated pictures. Start with a few unimportant photos.
 
-Photos already finds identical copies. Photo Sweep is for the other case: ten shots of
-the same scene, of which you only need a few.
+The app has two sections, with a switch at the top of the window:
+
+- **[Clean Up](#clean-up):** Photos already finds identical copies. This is for the other case: ten shots of
+  the same scene, of which you only need a few.
+- **[Import](#import-without-duplicates):** adds photos and videos from files or folders, and leaves out
+  what your library already has, also in another resolution.
+
+No photo and no data about it leaves your Mac.
 
 ## Install
 
@@ -60,13 +66,43 @@ To build it yourself, on a Mac with Xcode:
     scripts/build-app.sh
     open "build/Photo Sweep.app"
 
-## Use it
-
-The app is in English and German and follows the language of the Mac.
+## First start
 
 macOS asks for access to Photos. It only offers full access, there is no read-only permission.
+The app is in English and German and follows the language of the Mac. Light or dark appearance
+can be set in the settings (⌘,).
 
 To try it with generated pictures instead: `open "build/Photo Sweep.app" --args --demo`
+
+## Clean Up
+
+1. **Scan** the Photos library. Photos that were taken close together and show the same scene become a stack.
+2. **Choose** in a strip which ones to keep and which to delete. Any number per stack, all or none included.
+   The app marks the shots it thinks are worth keeping.
+3. **Confirm** the stack. This only saves your choice and opens the next one.
+4. **Finish** whenever you like: an overview shows everything marked in confirmed stacks, then it is deleted in one go.
+
+The analysis and your choices are saved. You can quit, continue another day, and only new or changed
+photos are analyzed.
+
+The list on the left shows where each stack is:
+
+- **To Review:** not decided yet.
+- **Decided:** confirmed or skipped. You can still change it.
+- **Cleaned:** confirmed stacks after *Finish*, if at least two photos are left.
+
+What helps to get on faster:
+
+- **Keep All, Delete All:** for the whole stack. This also confirms it.
+- **Clear stacks:** the app tells how sure it is. Clear cases can be confirmed together after a quick look.
+- **Clutter:** screenshots, and if you like receipts, documents and whiteboards, by month. Nothing is suggested
+  for deletion here, you decide.
+- **Filter:** only stacks with at least a number of photos you set, clear cases or close calls, one year, sort order.
+- **Grouping:** how long a pause may be, and how different photos of one stack may look.
+
+Select several photos to compare up to four side by side. To zoom, pinch, double-click, or
+hold Command and scroll. Photos side by side zoom and move together, and the zoom stays when
+you go to the next photo of the stack.
 
 | Key | |
 |---|---|
@@ -79,27 +115,15 @@ To try it with generated pictures instead: `open "build/Photo Sweep.app" --args 
 | Return | confirm the stack |
 | + − 0 | zoom in, zoom out, whole photo |
 
-Select several photos to compare up to four side by side. To zoom, pinch, double-click, or
-hold Command and scroll. Photos side by side zoom and move together, and the zoom stays when
-you go to the next photo of the stack.
-
-- **To Review, Decided, Cleaned:** a stack you confirm or skip moves to *Decided*, where you can still change it.
-  After *Finish* the confirmed ones are under *Cleaned*, if at least two photos are left.
-- **Clear stacks:** the app tells how sure it is. Clear cases can be confirmed together after a quick look.
-- **Clutter:** screenshots, receipts, documents and whiteboards by month. Nothing is suggested for
-  deletion here, you decide.
-- **Filter:** only stacks with at least a number of photos you set, one year, sort order.
-- **Settings** (⌘,): light, dark or automatic appearance, and when to check for updates.
-- **Grouping:** how long a pause may be, and how different photos of one stack may look.
-
 ## Import without duplicates
 
-Switch to *Import* at the top of the window and drop files or folders there, for example an unpacked
-chat export from WhatsApp. The app compares them with your library and shows four groups:
+Drop files or folders on the *Import* page, for example an unpacked chat export from WhatsApp.
+The app compares them with your library and shows up to four groups:
 
 - **New:** selected for import.
 - **Larger than in your library:** selected too. After the import, the app asks whether to delete the smaller copies.
-  The new one takes over the date, the place and the heart, as far as the file has none of its own, but not the albums.
+  The new one is a favorite if the old one was, and takes over its date and place if the file has none.
+  It is not added to the albums of the old one.
 - **Already in your library:** the same picture in the same or a better resolution. Not selected.
 - **Chosen more than once:** only the largest one is selected.
 
@@ -111,27 +135,15 @@ recognized. Photos that have no preview on this Mac cannot be compared, the app 
 
 The first import looks at the whole library once, which takes longer.
 
-## How it works
-
-1. **Scan** the Photos library. No photo and no data about it leaves the Mac.
-2. **Group** photos that were taken close together and show the same scene into stacks.
-3. **Choose** in a strip which ones to keep and which to delete. Any number per stack,
-   all or none included. The app marks the shots it thinks are worth keeping.
-4. **Finish** whenever you like: an overview shows everything marked in confirmed stacks,
-   then it is deleted in one go.
-
-The analysis and your choices are saved. You can quit, continue another day, and only new
-or changed photos are analyzed. They are in `~/Library/Application Support/Photo Sweep`.
-
 ## What protects your photos
 
-- Nothing is deleted before you click *Finish* and confirm the overview.
-- Confirming a stack only saves the choice. It can be changed until then.
+- Cleaning up deletes nothing before you click *Finish* and confirm the overview.
+- Importing only adds what is selected. Smaller copies are deleted only if you say so afterwards.
 - Favorites and edited photos start as "keep".
-- Importing only adds what is selected. Smaller copies are deleted only if you say so.
 - Deleting goes through Photos: macOS asks again, and the photos stay in
   *Recently Deleted* for about 30 days.
 - The library files are never touched directly, only through Apple's PhotoKit.
+- The analysis and your choices are in `~/Library/Application Support/Photo Sweep`, nowhere else.
 
 With iCloud Photos, a deleted photo disappears from all your devices.
 
@@ -150,7 +162,7 @@ Apple Silicon Mac with macOS 15 or newer. Built with Swift, SwiftUI, PhotoKit an
 ### Publish a release
 
 1. Raise both versions in `Support/Info.plist` and add a section for it to `CHANGELOG.md`.
-2. Push a tag: `git tag v0.2.0 && git push origin v0.2.0`
+2. Push a tag: `git tag v0.5.0 && git push origin v0.5.0`
 
 GitHub builds, tests and signs the app. The app only accepts updates signed with the key of
 `Support/signing-cert.pem`. The key is in the repo secrets `SIGNING_P12` and `SIGNING_PASSWORD`.

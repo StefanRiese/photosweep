@@ -9,7 +9,7 @@ What is done, what comes next, and ideas that are not decided. Finished work mov
 - [ ] Do the stacks match what belongs together? Tune the defaults (30 s pause, 0.5 difference).
 - [ ] Is the suggested best shot (★) useful? Open eyes and faces were not tested with real photos yet.
 - [ ] First import: are smaller and compressed copies found, are different photos kept apart?
-- [ ] First cleanup with a handful of unimportant photos, then check *Recently Deleted*.
+- [x] First cleanup of a few stacks.
 
 ## Todo
 
