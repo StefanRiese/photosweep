@@ -45,6 +45,7 @@ final class LibraryModel {
     var asksToDeleteAll = false
 
     var settings: GroupingSettings
+    var keys: KeyMap { didSet { saveSetting(keys, "keys") } }
 
     var showsCleanup = false
     var showsClearCases = false
@@ -68,6 +69,7 @@ final class LibraryModel {
         review = Review(choices: store?.loadChoices() ?? .init())
         filter = Self.setting("filter", defaults) ?? GroupFilter()
         settings = Self.setting("grouping", defaults) ?? GroupingSettings()
+        keys = Self.setting("keys", defaults) ?? KeyMap()
     }
 
     /// True if an earlier scan can be shown again.
@@ -197,6 +199,30 @@ final class LibraryModel {
 
     private static func setting<T: Decodable>(_ key: String, _ defaults: UserDefaults?) -> T? {
         defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    // MARK: Keys
+
+    func perform(_ action: KeyAction, isRepeat: Bool = false) {
+        switch action {
+        case .previousPhoto: moveFocus(by: -1, extend: false)
+        case .nextPhoto: moveFocus(by: 1, extend: false)
+        case .selectPrevious: moveFocus(by: -1, extend: true)
+        case .selectNext: moveFocus(by: 1, extend: true)
+        case .toggle: toggleSelection()
+        case .keep: markSelection(.keep)
+        case .delete: markSelection(.delete)
+        case .previousStack: moveGroup(by: -1)
+        case .nextStack: moveGroup(by: 1)
+        // Holding the key down must not run through several stacks.
+        case .keepAll: if !isRepeat { confirmAll(as: .keep) }
+        case .deleteAll: if !isRepeat { confirmAll(as: .delete) }
+        case .skip: skip()
+        case .confirm: confirm()
+        case .zoomIn: zoom.multiply(by: 1.5)
+        case .zoomOut: zoom.multiply(by: 1 / 1.5)
+        case .wholePhoto: zoom = Zoom()
+        }
     }
 
     // MARK: Groups

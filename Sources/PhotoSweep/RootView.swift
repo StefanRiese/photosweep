@@ -149,29 +149,10 @@ struct RootView: View {
     }
 
     private func handle(_ event: NSEvent) -> Bool {
-        guard section == .cleanUp, model.phase == .ready, !model.asksToDeleteAll, event.window != nil, event.window === window.window, event.window?.attachedSheet == nil,
-              event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
-        let shift = event.modifierFlags.contains(.shift)
-        /// Holding the key down must not run through several stacks.
-        func confirmAll(as mark: Mark) { if !event.isARepeat { model.confirmAll(as: mark) } }
-        switch event.keyCode {
-        case 123: model.moveFocus(by: -1, extend: shift)
-        case 124: model.moveFocus(by: 1, extend: shift)
-        case 125: model.moveGroup(by: 1)
-        case 126: model.moveGroup(by: -1)
-        case 36, 76: model.confirm()
-        case 49: model.toggleSelection()
-        default:
-            switch event.charactersIgnoringModifiers?.lowercased() {
-            case "k": if shift { confirmAll(as: .keep) } else { model.markSelection(.keep) }
-            case "x": if shift { confirmAll(as: .delete) } else { model.markSelection(.delete) }
-            case "s": model.skip()
-            case "+", "=": model.zoom.multiply(by: 1.5)
-            case "-": model.zoom.multiply(by: 1 / 1.5)
-            case "0": model.zoom = Zoom()
-            default: return false
-            }
-        }
+        guard section == .cleanUp, model.phase == .ready, !model.asksToDeleteAll,
+              event.window != nil, event.window === window.window, event.window?.attachedSheet == nil,
+              let shortcut = Shortcut(event), let action = model.keys.action(for: shortcut) else { return false }
+        model.perform(action, isRepeat: event.isARepeat)
         return true
     }
 }
@@ -195,12 +176,12 @@ struct PhotosAccessView: View {
     }
 }
 
-/// Knows the window of the photos, to tell its keys from those of the Settings window.
+/// Knows the window of a view, to tell its keys from those of other windows.
 final class WindowReference {
     weak var window: NSWindow?
 }
 
-private struct WindowReader: NSViewRepresentable {
+struct WindowReader: NSViewRepresentable {
     let reference: WindowReference
 
     final class View: NSView {

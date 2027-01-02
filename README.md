@@ -115,6 +115,9 @@ you go to the next photo of the stack.
 | Return | confirm the stack |
 | + − 0 | zoom in, zoom out, whole photo |
 
+All of these can be changed in the settings (⌘,) under *Keyboard*: click a key and press the new one, with or
+without Shift.
+
 ## Import without duplicates
 
 Drop files or folders on the *Import* page, for example an unpacked chat export from WhatsApp.

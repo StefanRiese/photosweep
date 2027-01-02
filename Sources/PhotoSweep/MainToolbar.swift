@@ -7,6 +7,8 @@ struct MainToolbar: ToolbarContent {
     @State private var showsFilter = false
     @State private var showsGrouping = false
     @State private var showsKeys = false
+    @AppStorage("settingsPage") private var settingsPage = SettingsView.Page.general
+    @Environment(\.openSettings) private var openSettings
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
@@ -118,22 +120,30 @@ struct MainToolbar: ToolbarContent {
         .frame(width: 320)
     }
 
-    private static let shortcuts: [(key: LocalizedStringKey, action: LocalizedStringKey)] = [
-        ("← →", "Previous or next photo"), ("⇧ ← →", "Select several to compare"),
-        ("↑ ↓", "Previous or next stack"), ("Space", "Switch keep and delete"),
-        ("K", "Keep"), ("X", "Delete"),
-        ("⇧ K", "Keep all photos and confirm the stack"), ("⇧ X", "Mark all photos to delete and confirm the stack"),
-        ("S", "Skip the stack"), ("↩", "Confirm the stack"),
-        ("+ −", "Zoom in and out"), ("0", "Show the whole photo"),
+    private static let shortcuts: [(actions: [KeyAction], text: LocalizedStringKey)] = [
+        ([.previousPhoto, .nextPhoto], "Previous or next photo"),
+        ([.selectPrevious, .selectNext], "Select several to compare"),
+        ([.previousStack, .nextStack], "Previous or next stack"), ([.toggle], KeyAction.toggle.title),
+        ([.keep], KeyAction.keep.title), ([.delete], KeyAction.delete.title),
+        ([.keepAll], KeyAction.keepAll.title), ([.deleteAll], KeyAction.deleteAll.title),
+        ([.skip], KeyAction.skip.title), ([.confirm], KeyAction.confirm.title),
+        ([.zoomIn, .zoomOut], "Zoom in and out"), ([.wholePhoto], KeyAction.wholePhoto.title),
     ]
 
     private var keys: some View {
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-            ForEach(Self.shortcuts.indices, id: \.self) { i in
-                GridRow {
-                    Text(Self.shortcuts[i].key).bold()
-                    Text(Self.shortcuts[i].action).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+                ForEach(Self.shortcuts.indices, id: \.self) { i in
+                    GridRow {
+                        Text(verbatim: Self.shortcuts[i].actions.map(model.keys.name).joined(separator: "  ")).bold()
+                        Text(Self.shortcuts[i].text).foregroundStyle(.secondary)
+                    }
                 }
+            }
+            Button("Change Keys…") {
+                showsKeys = false
+                settingsPage = .keys
+                openSettings()
             }
         }
         .padding(16)

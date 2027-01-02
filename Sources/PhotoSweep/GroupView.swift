@@ -198,10 +198,10 @@ struct GroupView: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help("More")
-            Button("Skip") { model.skip() }.help("S")
+            Button("Skip") { model.skip() }.help(Text(verbatim: model.keys.name(.skip)))
             Button("Confirm") { model.confirm() }
                 .buttonStyle(.borderedProminent)
-                .help("Return")
+                .help(Text(verbatim: model.keys.name(.confirm)))
         }
         .controlSize(.large)
         .monospacedDigit()

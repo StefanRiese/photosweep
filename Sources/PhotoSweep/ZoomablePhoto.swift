@@ -98,16 +98,16 @@ struct ZoomControls: View {
         HStack(spacing: 10) {
             Button { model.zoom.multiply(by: 1 / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }
                 .disabled(!model.zoom.isZoomed)
-                .help("Zoom out (−)")
+                .help("Zoom out (\(model.keys.name(.zoomOut)))")
             if model.zoom.isZoomed {
                 Button { model.zoom = Zoom() } label: {
                     Text("\(model.zoom.scale, format: .number.precision(.fractionLength(1)))×").monospacedDigit()
                 }
-                .help("Show the whole photo (0)")
+                .help("Show the whole photo (\(model.keys.name(.wholePhoto)))")
             }
             Button { model.zoom.multiply(by: 1.5) } label: { Image(systemName: "plus.magnifyingglass") }
                 .disabled(model.zoom.scale >= Zoom.maxScale)
-                .help("Zoom in (+)")
+                .help("Zoom in (\(model.keys.name(.zoomIn)))")
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 12)

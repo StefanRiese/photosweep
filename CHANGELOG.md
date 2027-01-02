@@ -5,6 +5,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Choose your own keys for keep, delete and everything else, in the settings under *Keyboard*.
+
 ## [0.5.0] - 2027-01-02
 
 ### Added

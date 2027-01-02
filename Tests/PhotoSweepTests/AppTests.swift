@@ -1,3 +1,4 @@
+import AppKit
 import CoreImage
 import CoreText
 import Foundation
@@ -169,6 +170,55 @@ import Vision
         #expect(model.clearCases.isEmpty)
         #expect(!model.visible.contains { clear.contains($0.id) })
         #expect(model.groupID == model.visible.first?.id)
+    }
+
+    @Test func keysDoWhatTheirActionSays() async throws {
+        let model = try await scanned()
+        let first = try #require(model.group)
+        model.perform(.nextPhoto)
+        #expect(model.focused == first.photos[1].id)
+        model.perform(.selectNext)
+        #expect(model.selection.count == 2)
+        model.perform(.delete)
+        #expect(model.selection.allSatisfy { model.review.mark($0) == .delete })
+        model.perform(.toggle)
+        #expect(model.selection.allSatisfy { model.review.mark($0) == .keep })
+        model.perform(.zoomIn)
+        #expect(model.zoom.isZoomed)
+        model.perform(.wholePhoto)
+        #expect(!model.zoom.isZoomed)
+        model.perform(.keepAll, isRepeat: true)
+        #expect(model.groupID == first.id)
+        model.perform(.keepAll)
+        #expect(model.review.state(first.id) == .confirmed)
+        #expect(model.groupID != first.id)
+    }
+
+    @Test func ownKeysAreSaved() throws {
+        let name = "PhotoSweepTests-keys"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        LibraryModel(source: DemoLibrary(), defaults: defaults).keys.set(.delete, to: Shortcut(.backspace))
+        let next = LibraryModel(source: DemoLibrary(), defaults: defaults)
+        #expect(next.keys.action(for: Shortcut(.backspace)) == .delete)
+    }
+
+    @Test func readsKeysFromTheKeyboard() throws {
+        func shortcut(_ characters: String, _ code: UInt16, _ flags: NSEvent.ModifierFlags = []) throws -> Shortcut? {
+            Shortcut(try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)))
+        }
+        let keys = KeyMap()
+        #expect(try shortcut("X", 7, .shift).flatMap(keys.action) == .deleteAll)
+        #expect(try shortcut("x", 7).flatMap(keys.action) == .delete)
+        #expect(try shortcut("\u{F702}", 123, [.function, .numericPad]).flatMap(keys.action) == .previousPhoto)
+        #expect(try shortcut("\u{3}", 76, .numericPad).flatMap(keys.action) == .confirm)
+        #expect(try shortcut("x", 7, .command) == nil)
+        #expect(try shortcut("\u{1b}", 53) == nil)
+        #expect(try shortcut("\t", 48) == nil)
+        #expect(try shortcut("\u{7f}", 51)?.name == "⌫")
+        #expect(try shortcut("\u{F704}", 122, .function)?.name == "F1")
     }
 
     @Test func keepAllAndDeleteAllConfirmOnlyTheOpenStack() async throws {

@@ -45,9 +45,7 @@
 "Merge With Next Stack in Time" = "Mit dem zeitlich nächsten Stapel verbinden";
 "More" = "Mehr";
 "Skip" = "Überspringen";
-"S" = "S";
 "Confirm" = "Bestätigen";
-"Return" = "Eingabetaste";
 "This frees about %@ once Recently Deleted is emptied." = "Das gibt etwa %@ frei, sobald „Zuletzt gelöscht“ geleert ist.";
 "Click a photo to keep it after all." = "Klicke auf ein Foto, um es doch zu behalten.";
 "Keep this photo" = "Dieses Foto behalten";
@@ -78,14 +76,6 @@
 "Same" = "Gleich";
 "Loose" = "Locker";
 "Analyze Everything Again" = "Alles neu analysieren";
-"← →" = "← →";
-"⇧ ← →" = "⇧ ← →";
-"↑ ↓" = "↑ ↓";
-"↩" = "↩";
-"+ −" = "+ −";
-"0" = "0";
-"K" = "K";
-"X" = "X";
 "Space" = "Leertaste";
 "Previous or next photo" = "Voriges oder nächstes Foto";
 "Select several to compare" = "Mehrere zum Vergleichen auswählen";
@@ -104,10 +94,7 @@
 "Open the download page" = "Download-Seite öffnen";
 "Close" = "Schließen";
 "Install and Restart" = "Installieren und neu starten";
-"Zoom out (−)" = "Verkleinern (−)";
 "%@×" = "%@×";
-"Show the whole photo (0)" = "Ganzes Foto zeigen (0)";
-"Zoom in (+)" = "Vergrößern (+)";
 "Photo Sweep" = "Photo Sweep";
 "Check for Updates…" = "Nach Updates suchen …";
 "Appearance" = "Erscheinungsbild";
@@ -143,10 +130,27 @@
 "At every launch" = "Bei jedem Start";
 "Once a day" = "Einmal täglich";
 "Never" = "Nie";
-"⇧ K" = "⇧ K";
-"⇧ X" = "⇧ X";
 "Keep all photos and confirm the stack" = "Alle Fotos behalten und Stapel bestätigen";
 "Mark all photos to delete and confirm the stack" = "Alle Fotos zum Löschen markieren und Stapel bestätigen";
+
+/* Keys */
+"General" = "Allgemein";
+"Previous photo" = "Voriges Foto";
+"Next photo" = "Nächstes Foto";
+"Also select the previous photo" = "Voriges Foto dazu auswählen";
+"Also select the next photo" = "Nächstes Foto dazu auswählen";
+"Previous stack" = "Voriger Stapel";
+"Next stack" = "Nächster Stapel";
+"Stacks" = "Stapel";
+"Zoom" = "Zoom";
+"Zoom in" = "Vergrößern";
+"Zoom out" = "Verkleinern";
+"Zoom in (%@)" = "Vergrößern (%@)";
+"Zoom out (%@)" = "Verkleinern (%@)";
+"Show the whole photo (%@)" = "Ganzes Foto zeigen (%@)";
+"Press a key" = "Taste drücken";
+"Click a key to change it. If another action uses the new key, the two swap." = "Klick auf eine Taste, um sie zu ändern. Wird die neue Taste schon benutzt, tauschen die beiden.";
+"Change Keys…" = "Tasten ändern …";
 
 /* Import */
 "Section" = "Bereich";

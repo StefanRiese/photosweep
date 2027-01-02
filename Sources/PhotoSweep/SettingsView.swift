@@ -28,10 +28,23 @@ struct UpdateSchedulePicker: View {
 }
 
 struct SettingsView: View {
+    enum Page: String { case general, keys }
+
     @Bindable var updater: Updater
+    let model: LibraryModel
+    @AppStorage("settingsPage") private var page = Page.general
     @AppStorage("appearance") private var appearance = Appearance.system
 
     var body: some View {
+        TabView(selection: $page) {
+            Tab("General", systemImage: "gearshape", value: Page.general) { general }
+            Tab("Keyboard", systemImage: "keyboard", value: Page.keys) { KeySettings(model: model) }
+        }
+        // Also here, because the main window may be closed.
+        .onChange(of: appearance, initial: true) { appearance.apply() }
+    }
+
+    private var general: some View {
         Form {
             Picker("Appearance", selection: $appearance) {
                 Text("Automatic").tag(Appearance.system)
@@ -41,8 +54,6 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             UpdateSchedulePicker(updater: updater)
         }
-        // Also here, because the main window may be closed.
-        .onChange(of: appearance, initial: true) { appearance.apply() }
         .padding(24)
         .frame(width: 420)
     }
