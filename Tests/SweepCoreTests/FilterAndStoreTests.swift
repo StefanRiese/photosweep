@@ -45,14 +45,21 @@ import Testing
         r.setState(.confirmed, for: "a0")
         r.setState(.skipped, for: "b0")
         #expect(shown({ _ in }, r) == ["c0"])
-        #expect(shown({ $0.status = .done }, r) == ["b0", "a0"])
-        #expect(shown({ $0.status = .all }, r) == ["c0", "b0", "a0"])
+        #expect(shown({ $0.status = .decided }, r) == ["b0", "a0"])
+        #expect(shown({ $0.status = .cleaned }, r) == [])
+        // After cleaning up, the confirmed group moves on. The skipped one was not touched.
+        r.setMark(.keep, for: ["a0", "a1"])
+        r.setState(.confirmed, for: "a0")
+        r.remove(Set(r.confirmedDeletions))
+        #expect(shown({ $0.status = .decided }, r) == ["b0"])
+        #expect(shown({ $0.status = .cleaned }, r) == ["a0"])
+        #expect(shown({ _ in }, r) == ["c0"])
     }
 
     @Test func hiddenGroupsStayConfirmed() {
         var r = review
         r.setState(.confirmed, for: "b0")
-        #expect(shown({ $0.minPhotos = 5; $0.status = .all }, r) == ["c0", "a0"])
+        #expect(shown({ $0.minPhotos = 5; $0.status = .decided }, r) == [])
         #expect(r.confirmedDeletions == ["b1"])
     }
 }

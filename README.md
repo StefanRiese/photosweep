@@ -36,8 +36,8 @@ Import only what is new, or better than what you have.
 
 </div>
 
-**Status: prototype.** It builds and works with generated pictures, but has not been used
-on a real library yet. Start with a few unimportant photos.
+**Status: early version.** Cleaning up works on a real library. The import is new and was only
+tested with generated pictures. Start with a few unimportant photos.
 
 Photos already finds identical copies. Photo Sweep is for the other case: ten shots of
 the same scene, of which you only need a few.
@@ -83,6 +83,8 @@ Select several photos to compare up to four side by side. To zoom, pinch, double
 hold Command and scroll. Photos side by side zoom and move together, and the zoom stays when
 you go to the next photo of the stack.
 
+- **To Review, Decided, Cleaned:** a stack you confirm or skip moves to *Decided*, where you can still change it.
+  After *Finish* the confirmed ones are under *Cleaned*, if at least two photos are left.
 - **Clear stacks:** the app tells how sure it is. Clear cases can be confirmed together after a quick look.
 - **Clutter:** screenshots, receipts, documents and whiteboards by month. Nothing is suggested for
   deletion here, you decide.

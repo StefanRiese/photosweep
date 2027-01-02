@@ -25,8 +25,8 @@ struct Sidebar: View {
                     }
                     Picker("Show", selection: $model.filter.status) {
                         Text("To Review").tag(GroupFilter.Status.toReview)
-                        Text("Done").tag(GroupFilter.Status.done)
-                        Text("All").tag(GroupFilter.Status.all)
+                        Text("Decided").tag(GroupFilter.Status.decided)
+                        Text("Cleaned").tag(GroupFilter.Status.cleaned)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -100,6 +100,8 @@ struct Sidebar: View {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).help("Confirmed")
             case .skipped:
                 Image(systemName: "arrow.uturn.right.circle").foregroundStyle(.secondary).help("Skipped")
+            case .cleaned:
+                Image(systemName: "checkmark").foregroundStyle(.secondary).help("Cleaned")
             }
         }
         .padding(.vertical, 3)

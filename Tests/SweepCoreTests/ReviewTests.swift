@@ -103,7 +103,7 @@ import Testing
         #expect(r.confirmedDeletions == ["b", "c"])
     }
 
-    @Test func afterCleanupTheRestStaysConfirmed() {
+    @Test func afterCleanupTheRestIsCleaned() {
         var r = review(two)
         r.setMark(.keep, for: ["b", "c"])
         r.setMark(.delete, for: ["a"])
@@ -112,13 +112,37 @@ import Testing
         #expect(r.confirmedDeletions == ["a", "e"])
         r.remove(["a", "e"])
         #expect(ids(r.groups) == [["b", "c"]])
-        #expect(r.state("b") == .confirmed)
+        #expect(r.state("b") == .cleaned)
         #expect(r.confirmedDeletions.isEmpty)
 
         // The same after a restart, when the groups are found again.
         var again = Review(choices: r.choices)
         again.update(groups: [PhotoGroup(photos: Array(two[0].suffix(2)))], analyses: [:])
-        #expect(again.state("b") == .confirmed)
+        #expect(again.state("b") == .cleaned)
         #expect(again.confirmedDeletions.isEmpty)
+        // Changing a mark brings it back.
+        again.setMark(.delete, for: ["b"])
+        #expect(again.state("b") == .open)
+    }
+
+    @Test func choicesOfOlderVersionsShowWhatWasCleaned() throws {
+        // Saved by 0.4.3: a is cleaned, d still has something to delete, f was skipped.
+        let old = """
+            {"marks":{"a":"keep","b":"keep","d":"keep","e":"delete"},"decisions":{
+            "a":{"state":"confirmed","photoIDs":["a","b"]},"d":{"state":"confirmed","photoIDs":["d","e"]},
+            "f":{"state":"skipped","photoIDs":["f","g"]}}}
+            """
+        let groups = [["a", "b"], ["d", "e"], ["f", "g"]].map { PhotoGroup(photos: $0.map { photo($0, 0) }) }
+        var r = Review(choices: try JSONDecoder().decode(Review.Choices.self, from: Data(old.utf8)))
+        r.update(groups: groups, analyses: [:])
+        #expect(["a", "d", "f"].map(r.state) == [.cleaned, .confirmed, .skipped])
+        #expect(r.confirmedDeletions == ["e"])
+
+        // Only once: a stack of which everything is kept stays with the decided ones until the next cleanup.
+        r.setMark(.keep, for: ["e"])
+        r.setState(.confirmed, for: "d")
+        var again = Review(choices: try JSONDecoder().decode(Review.Choices.self, from: JSONEncoder().encode(r.choices)))
+        again.update(groups: groups, analyses: [:])
+        #expect(again.state("d") == .confirmed)
     }
 }

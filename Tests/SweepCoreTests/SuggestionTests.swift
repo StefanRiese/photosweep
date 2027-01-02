@@ -98,7 +98,7 @@ import Testing
         r.remove(["s1", "s2"])
         #expect(ids(r.groups) == [["a", "b"], ["s3"]])
         #expect(r.groups[1].topic == .screenshot)
-        #expect(r.state("s3") == .confirmed)
+        #expect(r.state("s3") == .cleaned)
     }
 
     @Test func filterSeparatesClutterAndCertainty() {
@@ -130,7 +130,7 @@ import Testing
     @Test func settingsOfOlderVersionsAreRead() throws {
         let filter = try JSONDecoder().decode(
             GroupFilter.self, from: Data(#"{"status":"all","minPhotos":5,"order":"oldest"}"#.utf8))
-        #expect(filter.minPhotos == 5 && filter.status == .all && filter.category == .sequences)
+        #expect(filter.minPhotos == 5 && filter.status == .toReview && filter.category == .sequences)
         let settings = try JSONDecoder().decode(
             GroupingSettings.self, from: Data(#"{"maxGap":60,"maxDistance":0.4}"#.utf8))
         #expect(settings == GroupingSettings(maxGap: 60, maxDistance: 0.4))

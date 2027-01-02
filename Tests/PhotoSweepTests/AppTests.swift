@@ -301,10 +301,13 @@ import Vision
         await model.cleanUp(model.photosToDelete)
         #expect(library.deleted == ["0-3"])
         #expect(model.photosToDelete.isEmpty)
-        #expect(model.review.state("0-0") == .confirmed)
+        #expect(model.review.state("0-0") == .cleaned)
+        #expect(!model.visible.contains { $0.id == "0-0" })
+        model.filter.status = .cleaned
+        #expect(model.visible.map(\.id) == ["0-0"])
 
         let after = try await ModelTests().scanned(library, store: store)
-        #expect(after.review.state("0-0") == .confirmed)
+        #expect(after.review.state("0-0") == .cleaned)
         #expect(after.photosToDelete.isEmpty)
         #expect(after.review.mark("1-0") == .delete)
     }

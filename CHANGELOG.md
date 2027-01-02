@@ -5,6 +5,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-02
+
 ### Added
 
 - **Import** photos and videos from files or folders, for example from a messenger. What is already in the library
@@ -14,6 +16,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Stacks that are cleaned up have their own list, *Cleaned*. *Decided* shows those that wait for *Finish*, and skipped ones.
+  They replace *Done* and *All*.
 - *Keep All* and *Delete All* also confirm the stack and move on to the next one. As before, nothing is deleted before *Finish*.
 
 ## [0.4.3] - 2027-01-01

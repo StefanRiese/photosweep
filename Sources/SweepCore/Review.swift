@@ -6,6 +6,8 @@ public enum Mark: String, Codable, Sendable {
 
 public enum GroupState: String, Codable, Sendable {
     case open, confirmed, skipped
+    /// Confirmed, and everything marked to delete is gone.
+    case cleaned
 }
 
 /// The groups and what the user chose. It only records choices, it does not change the library.
@@ -26,6 +28,8 @@ public struct Review: Sendable {
         var marks: [String: Mark] = [:]
         /// Confirmed and skipped groups by ID. They only count for a group with exactly these photos.
         var decisions: [String: Decision] = [:]
+        /// Nil if saved by a version that did not tell cleaned groups from confirmed ones.
+        var tellsCleaned: Bool? = true
 
         struct Decision: Codable, Equatable, Sendable {
             var state: GroupState
@@ -33,9 +37,21 @@ public struct Review: Sendable {
         }
 
         public init() {}
+
+        /// A confirmed group without anything to delete is done once the others are deleted.
+        mutating func markCleaned() {
+            for (id, decision) in decisions where decision.state == .confirmed
+                && !decision.photoIDs.contains(where: { marks[$0] == .delete }) {
+                decisions[id]?.state = .cleaned
+            }
+            tellsCleaned = true
+        }
     }
 
-    public init(choices: Choices = Choices()) { self.choices = choices }
+    public init(choices: Choices = Choices()) {
+        self.choices = choices
+        if choices.tellsCleaned == nil { self.choices.markCleaned() }
+    }
 
     /// Shows new groups. Marks made by hand stay, and so do decisions about groups with the same photos.
     public mutating func update(groups newGroups: [PhotoGroup], analyses: [String: Analysis], varietyDistance: Double? = nil) {
@@ -68,7 +84,7 @@ public struct Review: Sendable {
 
     // MARK: Choosing
 
-    /// Marks photos. A confirmed or skipped group is open again afterwards.
+    /// Marks photos. A group that was decided or cleaned is open again afterwards.
     public mutating func setMark(_ mark: Mark, for photoIDs: some Sequence<String>) {
         let ids = Set(photoIDs)
         for id in ids { choices.marks[id] = mark }
@@ -101,7 +117,7 @@ public struct Review: Sendable {
     }
 
     /// Takes photos out that were deleted from the library.
-    /// What is left of a confirmed group stays confirmed, so it does not come back for review.
+    /// Confirmed groups are cleaned then. What is left of them does not come back for review.
     public mutating func remove(_ photoIDs: Set<String>) {
         var decisions: [String: Choices.Decision] = [:]
         for decision in choices.decisions.values {
@@ -110,6 +126,7 @@ public struct Review: Sendable {
         }
         choices.decisions = decisions
         choices.marks = choices.marks.filter { !photoIDs.contains($0.key) }
+        choices.markCleaned()
         groups = groups.compactMap { group in
             let rest = group.photos.filter { !photoIDs.contains($0.id) }
             return rest.count >= group.smallest ? PhotoGroup(photos: rest, topic: group.topic) : nil

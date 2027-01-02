@@ -3,7 +3,10 @@ import Foundation
 /// Which groups are listed, and in which order. Hidden groups keep their marks.
 public struct GroupFilter: Codable, Equatable, Sendable {
     public enum Status: String, Codable, CaseIterable, Sendable {
-        case toReview, done, all
+        case toReview
+        /// Confirmed or skipped, but not cleaned yet.
+        case decided
+        case cleaned
     }
 
     public enum Order: String, Codable, CaseIterable, Sendable {
@@ -40,7 +43,7 @@ public struct GroupFilter: Codable, Equatable, Sendable {
         category = try values.decodeIfPresent(Category.self, forKey: .category) ?? .sequences
         certainty = try values.decodeIfPresent(Certainty.self, forKey: .certainty) ?? .all
         topic = try values.decodeIfPresent(Topic.self, forKey: .topic)
-        status = try values.decodeIfPresent(Status.self, forKey: .status) ?? .toReview
+        status = (try? values.decodeIfPresent(Status.self, forKey: .status)) ?? .toReview
         minPhotos = try values.decodeIfPresent(Int.self, forKey: .minPhotos) ?? Self.smallestGroup
         year = try values.decodeIfPresent(Int.self, forKey: .year)
         order = try values.decodeIfPresent(Order.self, forKey: .order) ?? .newest
@@ -100,8 +103,8 @@ public struct GroupFilter: Codable, Equatable, Sendable {
     private func matches(_ state: GroupState) -> Bool {
         switch status {
         case .toReview: state == .open
-        case .done: state != .open
-        case .all: true
+        case .decided: state == .confirmed || state == .skipped
+        case .cleaned: state == .cleaned
         }
     }
 }

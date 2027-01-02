@@ -18,7 +18,8 @@
 "Reset Filter" = "Filter zurücksetzen";
 "Show" = "Anzeigen";
 "To Review" = "Offen";
-"Done" = "Erledigt";
+"Decided" = "Gewählt";
+"Cleaned" = "Bereinigt";
 "All" = "Alle";
 "%lld of %lld stacks" = "%lld von %lld Stapeln";
 "%@ · %lld photos" = "%@ · %lld Fotos";

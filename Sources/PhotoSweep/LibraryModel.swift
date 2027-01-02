@@ -374,7 +374,7 @@ final class LibraryModel {
         review.remove(gone)
         saveChoices()
         showsCleanup = false
-        if group == nil { show(visible.first?.id) } else { fixSelection() }
+        if visible.contains(where: { $0.id == groupID }) { fixSelection() } else { show(visible.first?.id) }
     }
 
     // MARK: Correcting stacks
