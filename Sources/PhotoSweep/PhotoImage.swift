@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Loads a photo in the given sizes, one after the other, so that a small version shows up at once.
 struct PhotoImage: View {
-    let source: PhotoSource
+    let source: ImageSource
     let id: String
     let sizes: [Int]
     var fill = false

@@ -5,6 +5,7 @@
 # Photo Sweep
 
 A Mac app that finds photo sequences in Apple Photos and lets you pick which shots to keep.
+It also imports photos and videos without the ones you already have.
 
 [![Build](https://github.com/StefanRiese/photosweep/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/StefanRiese/photosweep/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/StefanRiese/photosweep)](https://github.com/StefanRiese/photosweep/releases/latest)
@@ -25,6 +26,13 @@ A Mac app that finds photo sequences in Apple Photos and lets you pick which sho
 </picture>
 
 Clear stacks are confirmed together after a quick look.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/import-dark.webp">
+  <img src="docs/import-light.webp" width="900" alt="The import page with new photos, photos that are larger than in the library, and photos that the library already has">
+</picture>
+
+Import only what is new, or better than what you have.
 
 </div>
 
@@ -82,6 +90,25 @@ you go to the next photo of the stack.
 - **Settings** (⌘,): light, dark or automatic appearance, and when to check for updates.
 - **Grouping:** how long a pause may be, and how different photos of one stack may look.
 
+## Import without duplicates
+
+Switch to *Import* at the top of the window and drop files or folders there, for example an unpacked
+chat export from WhatsApp. The app compares them with your library and shows four groups:
+
+- **New:** selected for import.
+- **Larger than in your library:** selected too. After the import, the app asks whether to delete the smaller copies.
+  The new one takes over the date, the place and the heart, as far as the file has none of its own, but not the albums.
+- **Already in your library:** the same picture in the same or a better resolution. Not selected.
+- **Chosen more than once:** only the largest one is selected.
+
+Click a picture to change the selection. The files themselves are never changed.
+
+Messengers remove the date of a photo. Then the app uses the date in the file name, or that of the file.
+Videos count as the same if they have the same length and show the same. Cropped or edited copies are not
+recognized. Photos that have no preview on this Mac cannot be compared, the app tells how many.
+
+The first import looks at the whole library once, which takes longer.
+
 ## How it works
 
 1. **Scan** the Photos library. No photo and no data about it leaves the Mac.
@@ -99,6 +126,7 @@ or changed photos are analyzed. They are in `~/Library/Application Support/Photo
 - Nothing is deleted before you click *Finish* and confirm the overview.
 - Confirming a stack only saves the choice. It can be changed until then.
 - Favorites and edited photos start as "keep".
+- Importing only adds what is selected. Smaller copies are deleted only if you say so.
 - Deleting goes through Photos: macOS asks again, and the photos stay in
   *Recently Deleted* for about 30 days.
 - The library files are never touched directly, only through Apple's PhotoKit.
@@ -113,7 +141,7 @@ Apple Silicon Mac with macOS 15 or newer. Built with Swift, SwiftUI, PhotoKit an
 
 ## Development
 
-- `Sources/SweepCore`: grouping, suggestions and marking. No Mac dependencies, `swift test` runs on Linux too.
+- `Sources/SweepCore`: grouping, suggestions, marking and finding copies. No Mac dependencies, `swift test` runs on Linux too.
 - `Sources/PhotoSweep`: the app.
 - `Support/de.lproj`: the German texts. The build fails if one is missing.
 

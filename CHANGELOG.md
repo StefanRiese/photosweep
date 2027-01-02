@@ -5,6 +5,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Import** photos and videos from files or folders, for example from a messenger. What is already in the library
+  is found also in another resolution and not imported again.
+- A file that is larger than the copy in the library is imported. Then the app asks whether to delete the smaller copy.
+- Two sections at the top of the window: *Clean Up* with everything there was so far, and *Import*.
+
 ### Changed
 
 - *Keep All* and *Delete All* also confirm the stack and move on to the next one. As before, nothing is deleted before *Finish*.

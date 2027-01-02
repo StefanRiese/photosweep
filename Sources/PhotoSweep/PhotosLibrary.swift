@@ -1,11 +1,15 @@
 import AppKit
+import AVFoundation
 import Photos
 import SweepCore
 
-/// The Apple Photos library through PhotoKit. `delete` is the only function that changes it.
+/// The Apple Photos library through PhotoKit. Only `add` and `delete` change it.
 final class PhotosLibrary: PhotoSource, @unchecked Sendable {
     private let lock = NSLock()
     private var assets: [String: PHAsset] = [:]
+    private var videoAssets: [String: PHAsset] = [:]
+
+    private func asset(_ id: String) -> PHAsset? { lock.withLock { assets[id] ?? videoAssets[id] } }
 
     func requestAccess() async -> Bool {
         // PhotoKit has no read-only permission, "read and write" is the only one that can read.
@@ -40,8 +44,54 @@ final class PhotosLibrary: PhotoSource, @unchecked Sendable {
         return photos
     }
 
+    func videos() async -> [Photo] {
+        await Task.detached(priority: .userInitiated) {
+            let options = PHFetchOptions()
+            options.includeAssetSourceTypes = [.typeUserLibrary]
+            var found: [String: PHAsset] = [:]
+            var videos: [Photo] = []
+            PHAsset.fetchAssets(with: .video, options: options).enumerateObjects { asset, _, _ in
+                found[asset.localIdentifier] = asset
+                videos.append(Photo(
+                    id: asset.localIdentifier, date: asset.creationDate ?? .distantPast,
+                    width: asset.pixelWidth, height: asset.pixelHeight,
+                    isFavorite: asset.isFavorite, isEdited: asset.hasAdjustments,
+                    modified: asset.modificationDate, duration: asset.duration))
+            }
+            self.lock.withLock { self.videoAssets = found }
+            return videos
+        }.value
+    }
+
+    func frames(_ id: String, at parts: [Double]) async -> [CGImage] {
+        guard let asset = asset(id) else { return [] }
+        let options = PHVideoRequestOptions()
+        options.isNetworkAccessAllowed = false
+        options.version = .current
+        let video: AVAsset? = await withCheckedContinuation { continuation in
+            PHImageManager.default().requestAVAsset(forVideo: asset, options: options) { video, _, _ in
+                continuation.resume(returning: video)
+            }
+        }
+        guard let video else { return [] }
+        return await ImportFiles.frames(video, at: parts, maxPixels: Look.imageSize)
+    }
+
+    func add(_ file: ImportFile, insteadOf smaller: Photo?) async throws {
+        let old = smaller.flatMap { asset($0.id) }
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetCreationRequest.forAsset()
+            request.addResource(with: file.isVideo ? .video : .photo, fileURL: file.url, options: nil)
+            if let video = file.liveVideo { request.addResource(with: .pairedVideo, fileURL: video, options: nil) }
+            // Photos reads the date and place in the file by itself.
+            if !file.hasDate, let date = old?.creationDate ?? file.guessedDate { request.creationDate = date }
+            if !file.hasPlace, let place = old?.location { request.location = place }
+            if let old { request.isFavorite = old.isFavorite }
+        }
+    }
+
     func image(_ id: String, maxPixels: Int, download: Bool) async -> CGImage? {
-        guard let asset = lock.withLock({ assets[id] }) else { return nil }
+        guard let asset = asset(id) else { return nil }
         if let image = await request(asset, maxPixels: maxPixels, mode: .highQualityFormat, network: download) {
             return image
         }
@@ -50,7 +100,7 @@ final class PhotosLibrary: PhotoSource, @unchecked Sendable {
     }
 
     func fileSizes(_ ids: [String]) async -> [String: Int64] {
-        let wanted = lock.withLock { ids.compactMap { assets[$0] } }
+        let wanted = ids.compactMap(asset)
         return await Task.detached(priority: .utility) {
             var sizes: [String: Int64] = [:]
             for asset in wanted {
@@ -68,7 +118,7 @@ final class PhotosLibrary: PhotoSource, @unchecked Sendable {
     }
 
     func delete(_ ids: [String]) async throws -> Bool {
-        let doomed = lock.withLock { ids.compactMap { assets[$0] } }
+        let doomed = ids.compactMap(asset)
         guard !doomed.isEmpty else { return true }
         do {
             try await PHPhotoLibrary.shared().performChanges {

@@ -261,6 +261,9 @@ import Vision
             await DemoLibrary().image(id, maxPixels: maxPixels, download: download)
         }
         func fileSizes(_ ids: [String]) async -> [String: Int64] { [:] }
+        func videos() async -> [Photo] { [] }
+        func frames(_ id: String, at parts: [Double]) async -> [CGImage] { [] }
+        func add(_ file: ImportFile, insteadOf smaller: Photo?) async throws {}
         func delete(_ ids: [String]) async throws -> Bool {
             let ok = try answer.get()
             if ok { deleted += ids }
@@ -418,6 +421,9 @@ import Vision
 }
 
 struct BlindLibrary: PhotoSource {
+    func videos() async -> [Photo] { [] }
+    func frames(_ id: String, at parts: [Double]) async -> [CGImage] { [] }
+    func add(_ file: ImportFile, insteadOf smaller: Photo?) async throws {}
     func requestAccess() async -> Bool { true }
     func photos() async -> [Photo] { await DemoLibrary().photos() }
     func image(_ id: String, maxPixels: Int, download: Bool) async -> CGImage? { nil }

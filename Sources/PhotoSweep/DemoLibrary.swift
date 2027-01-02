@@ -37,6 +37,11 @@ struct DemoLibrary: PhotoSource {
         Dictionary(ids.map { ($0, 3_500_000) }, uniquingKeysWith: { a, _ in a })
     }
 
+    func videos() async -> [Photo] { [] }
+    func frames(_ id: String, at parts: [Double]) async -> [CGImage] { [] }
+    /// Only pretends.
+    func add(_ file: ImportFile, insteadOf smaller: Photo?) async throws {}
+
     /// Only pretends: a rescan brings the pictures back.
     func delete(_ ids: [String]) async throws -> Bool { true }
 

@@ -3,24 +3,33 @@ import SwiftUI
 import SweepCore
 
 struct RootView: View {
+    enum Section { case cleanUp, importing }
+
     @Bindable var model: LibraryModel
+    let importer: ImportModel
     @Bindable var updater: Updater
+    @State private var section = Section.cleanUp
     @State private var keyMonitor: Any?
     @State private var window = WindowReference()
     @AppStorage("appearance") private var appearance = Appearance.system
 
     var body: some View {
         Group {
-            switch model.phase {
-            case .welcome: welcome
-            case .denied: denied
-            case .loading: ProgressView("Reading the photo library…")
-            case .analyzing(let done, let total): progress(done, total)
-            case .ready: main
+            switch section {
+            case .cleanUp: cleanUp
+            case .importing: ImportView(model: importer)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                Picker("Section", selection: $section) {
+                    Text("Clean Up").tag(Section.cleanUp)
+                    Text("Import").tag(Section.importing)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
             if let release = updater.release {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Update") { updater.showsWindow = true }
@@ -33,10 +42,27 @@ struct RootView: View {
         }
         .background(WindowReader(reference: window))
         .onChange(of: appearance, initial: true) { appearance.apply() }
+        .onChange(of: section) {
+            // New photos can belong to a stack, and deleted ones are gone.
+            if section == .cleanUp, importer.changedLibrary, model.phase == .ready {
+                importer.changedLibrary = false
+                model.startScan()
+            }
+        }
         .onAppear(perform: watchKeys)
         .onDisappear {
             if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
             keyMonitor = nil
+        }
+    }
+
+    @ViewBuilder private var cleanUp: some View {
+        switch model.phase {
+        case .welcome: welcome
+        case .denied: PhotosAccessView { model.startScan() }
+        case .loading: ProgressView("Reading the photo library…")
+        case .analyzing(let done, let total): progress(done, total)
+        case .ready: main
         }
     }
 
@@ -51,20 +77,6 @@ struct RootView: View {
         } actions: {
             Button("Scan Photos Library") { model.startScan() }
                 .buttonStyle(.borderedProminent)
-        }
-    }
-
-    private var denied: some View {
-        ContentUnavailableView {
-            Label("No access to Photos", systemImage: "lock")
-        } description: {
-            Text("Allow Photo Sweep under System Settings › Privacy & Security › Photos, then try again.")
-        } actions: {
-            Button("Open System Settings") {
-                NSWorkspace.shared.open(
-                    URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Photos")!)
-            }
-            Button("Try Again") { model.startScan() }
         }
     }
 
@@ -137,7 +149,7 @@ struct RootView: View {
     }
 
     private func handle(_ event: NSEvent) -> Bool {
-        guard model.phase == .ready, !model.asksToDeleteAll, event.window != nil, event.window === window.window, event.window?.attachedSheet == nil,
+        guard section == .cleanUp, model.phase == .ready, !model.asksToDeleteAll, event.window != nil, event.window === window.window, event.window?.attachedSheet == nil,
               event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         let shift = event.modifierFlags.contains(.shift)
         /// Holding the key down must not run through several stacks.
@@ -161,6 +173,25 @@ struct RootView: View {
             }
         }
         return true
+    }
+}
+
+/// Shown when macOS does not let the app read the library.
+struct PhotosAccessView: View {
+    let tryAgain: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("No access to Photos", systemImage: "lock")
+        } description: {
+            Text("Allow Photo Sweep under System Settings › Privacy & Security › Photos, then try again.")
+        } actions: {
+            Button("Open System Settings") {
+                NSWorkspace.shared.open(
+                    URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Photos")!)
+            }
+            Button("Try Again", action: tryAgain)
+        }
     }
 }
 

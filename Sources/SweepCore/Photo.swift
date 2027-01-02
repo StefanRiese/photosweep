@@ -12,11 +12,13 @@ public struct Photo: Identifiable, Hashable, Sendable {
     public let isScreenshot: Bool
     /// Last change in the library. A changed photo is analyzed again.
     public let modified: Date?
+    /// Seconds. Nil for a photo.
+    public let duration: Double?
 
     public init(
         id: String, date: Date, width: Int = 0, height: Int = 0,
         isFavorite: Bool = false, isEdited: Bool = false, burstID: String? = nil,
-        isScreenshot: Bool = false, modified: Date? = nil
+        isScreenshot: Bool = false, modified: Date? = nil, duration: Double? = nil
     ) {
         self.id = id
         self.date = date
@@ -27,6 +29,7 @@ public struct Photo: Identifiable, Hashable, Sendable {
         self.burstID = burstID
         self.isScreenshot = isScreenshot
         self.modified = modified
+        self.duration = duration
     }
 }
 

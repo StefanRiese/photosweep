@@ -15,6 +15,6 @@
 	<key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Photo Sweep looks for photos that show the same scene. It deletes only the photos you mark and confirm.</string>
+	<string>Photo Sweep looks for photos that show the same scene. It deletes only the photos you mark and confirm, and adds only what you choose to import.</string>
 </dict>
 </plist>

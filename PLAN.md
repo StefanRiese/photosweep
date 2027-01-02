@@ -8,6 +8,7 @@ What is done, what comes next, and ideas that are not decided. Finished work mov
 - [ ] First scan on the Mac: how long does it take, are photos missing or unreadable?
 - [ ] Do the stacks match what belongs together? Tune the defaults (30 s pause, 0.5 difference).
 - [ ] Is the suggested best shot (★) useful? Open eyes and faces were not tested with real photos yet.
+- [ ] First import: are smaller and compressed copies found, are different photos kept apart?
 - [ ] First cleanup with a handful of unimportant photos, then check *Recently Deleted*.
 
 ## Todo
@@ -22,6 +23,7 @@ What is done, what comes next, and ideas that are not decided. Finished work mov
 - Exact duplicates across the whole library, not only within a sequence
 - Learn from your corrections which shots you like
 - Say why a shot is suggested
+- Import zip files, crops as copies, albums for imported photos
 - Similar videos, blurry or dark photos
 - Filter by album, person or place
 - Copy favorites, albums and keywords from a deleted photo to the kept one
