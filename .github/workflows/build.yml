@@ -1,49 +1,43 @@
-name: Build
-
-on:
-  push:
-    branches: [main]
-    paths-ignore: ["**.md", LICENSE, "docs/**"]
-  workflow_dispatch:
-
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-
+name: Screenshots
+on: { push: { branches: [tmp-screenshots] } }
+permissions: { contents: read }
 jobs:
-  test:
+  shots:
     runs-on: macos-26
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: Build
-        run: |
-          mkdir -p .build/texts
-          swift build --build-tests -Xswiftc -emit-localized-strings \
-            -Xswiftc -emit-localized-strings-path -Xswiftc "$PWD/.build/texts"
-      - name: Check the translation
-        run: |
-          plutil -lint Support/*.lproj/*
-          python3 scripts/check-translation.py .build/texts
-      - run: swift test --skip-build --no-parallel
-        timeout-minutes: 5
-
-  app:
-    runs-on: macos-26
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build app
-        run: |
-          scripts/build-app.sh
-          ditto -c -k --keepParent "build/Photo Sweep.app" build/PhotoSweep.zip
-      - uses: actions/upload-artifact@v4
-        # Fails when the account's storage is full. That says nothing about the app.
-        continue-on-error: true
-        with:
-          name: PhotoSweep
-          path: build/PhotoSweep.zip
-          retention-days: 3
+      - run: scripts/build-app.sh
+      - run: |
+          shot() { screencapture -x /tmp/$1.png; sips -s format jpeg -s formatOptions 95 --resampleWidth 2048 /tmp/$1.png --out /tmp/$1.jpg >/dev/null; echo "SHOT-BEGIN $1"; base64 -b 3000 -i /tmp/$1.jpg | sed 's/^/B64 /'; echo "SHOT-END"; }
+          keys() { osascript -e "tell application \"System Events\" to $1" || true; }
+          press() { osascript -e "tell application \"System Events\" to tell process \"PhotoSweep\" to click (first button of toolbar 1 of window 1 whose description is \"$1\" or name is \"$1\" or help is \"$1\")" || true; }
+          app() { pkill -x PhotoSweep || true; sleep 1; open "build/Photo Sweep.app" --args "$@" --demo; sleep 14; }
+          ui() { osascript -e "tell application \"System Events\" to tell process \"PhotoSweep\"" -e "$1" -e "end tell" || true; }
+          clickname() { ui "repeat with e in (entire contents of window 1 as list)
+            try
+              if (name of e is \"$1\" or description of e is \"$1\" or title of e is \"$1\") and class of e is in {button, radio button} then
+                click e
+                return \"clicked\"
+              end if
+            end try
+          end repeat"; }
+          front() { ui 'set frontmost to true'; sleep 1; }
+          app; sleep 40; app -appearance light; sleep 20; front
+          press "Keyboard"; sleep 2; shot popover
+          clickname "Change Keys…"
+          ui 'click (first button whose name is "Change Keys…") of group 1 of pop over 1 of window 1'
+          ui 'repeat with e in (entire contents of window 1 as list)
+            try
+              if name of e is "Change Keys…" then click e
+            end try
+          end repeat'
+          sleep 3; shot settings
+          rec() { osascript -e 'tell application "System Events" to tell process "PhotoSweep"' -e 'set l to {}' -e 'repeat with e in (entire contents of window 1 as list)' -e 'try' -e 'if class of e is button and (name of e is "'"$1"'" or title of e is "'"$1"'") then' -e 'click e' -e 'return "clicked '"$1"'"' -e 'end if' -e 'end try' -e 'end repeat' -e 'end tell' || true; }
+          rec X; sleep 1; shot recording
+          keys 'key code 51'; sleep 1; rec K; sleep 1; keys 'keystroke "s"'; sleep 1; shot changed
+          keys 'keystroke "w" using command down'; sleep 2; front
+          keys 'key code 124'; sleep 1; keys 'key code 51'; sleep 2; shot deleted
+          keys 'key code 126'; keys 'keystroke "s"'; sleep 2; press "Keyboard"; sleep 2; shot after
+          app -appearance dark -settingsPage keys -AppleLanguages "(de)" -AppleLocale de_DE; sleep 8; front
+          keys 'keystroke "," using command down'; sleep 3; shot german

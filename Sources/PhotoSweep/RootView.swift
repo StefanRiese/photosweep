@@ -1,3 +1,4 @@
+import ImageIO
 import AppKit
 import SwiftUI
 import SweepCore
@@ -50,6 +51,24 @@ struct RootView: View {
             }
         }
         .onAppear(perform: watchKeys)
+        .task {
+            guard CommandLine.arguments.contains("--shots") else { return }
+            section = .importing
+            guard !CommandLine.arguments.contains("--empty") else { return }
+            let folder = FileManager.default.temporaryDirectory.appending(path: "shots-\(ProcessInfo.processInfo.processIdentifier)")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            for (n, p) in [(8, 0), (9, 0), (10, 0), (11, 0), (12, 0), (13, 0), (3, 0), (4, 0), (0, 2), (1, 1), (5, 3), (7, 2)].enumerated() {
+                guard let image = DemoLibrary.draw(scene: p.0, shot: p.1, width: 1600) else { continue }
+                let url = folder.appending(path: String(format: "IMG-20260512-WA%04d.jpg", n))
+                let to = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil)!
+                CGImageDestinationAddImage(to, image, nil)
+                CGImageDestinationFinalize(to)
+            }
+            importer.open([folder])
+            if CommandLine.arguments.contains("--done") {
+                await importer.wait(); importer.importChosen()
+            }
+        }
         .onDisappear {
             if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
             keyMonitor = nil

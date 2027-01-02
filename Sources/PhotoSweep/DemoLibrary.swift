@@ -20,7 +20,7 @@ struct DemoLibrary: PhotoSource {
                 Photo(
                     id: "\(scene)-\(shot)",
                     date: start.addingTimeInterval(Double(scene * 3600 + shot * 3)),
-                    width: 4032, height: 3024,
+                    width: scene == 3 || scene == 4 ? 1024 : 4032, height: scene == 3 || scene == 4 ? 768 : 3024,
                     isFavorite: scene == 2 && shot == 4, isEdited: scene == 0 && shot == 1)
             }
         }
